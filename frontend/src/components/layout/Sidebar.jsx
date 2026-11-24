@@ -15,6 +15,7 @@ import {
   Handshake,
   ClipboardList,
   Bot,
+  BrainCircuit,
 } from 'lucide-react'
 
 const navigation = [
@@ -70,6 +71,11 @@ const navigation = [
         name: 'Study Groups',
         path: '/study-groups',
         icon: GraduationCap,
+      },
+      {
+        name: 'What If? Simulator',
+        path: '/what-if',
+        icon: BrainCircuit,
       },
     ],
   },

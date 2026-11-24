@@ -1,37 +1,55 @@
 import { SignIn } from '@clerk/react'
+import { Link } from 'react-router-dom'
+import CampusSlideshow from '../components/auth/CampusSlideshow'
 
 function Login() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4 py-10">
-      <div className="w-full max-w-md">
-        <div className="mb-8 text-center">
-          <h1 className="text-3xl font-bold text-indigo-600">CampusLoop</h1>
-          <p className="mt-2 text-slate-500">Welcome back! Sign in to your campus community.</p>
-        </div>
-        <div className="flex justify-center">
-          <SignIn
-            routing="hash"
-            signUpUrl="/register"
-            fallbackRedirectUrl="/"
-            appearance={{
-              variables: {
-                colorPrimary: '#4f46e5',
-                colorBackground: '#ffffff',
-                colorText: '#0f172a',
-                colorTextSecondary: '#64748b',
-                borderRadius: '0.75rem',
-                fontFamily: 'inherit',
-              },
-              elements: {
-                cardBox: 'shadow-none border border-slate-200 rounded-2xl',
-                formButtonPrimary: 'bg-indigo-600 hover:bg-indigo-700 shadow-none',
-                footer: 'bg-white',
-              },
-            }}
-          />
-        </div>
+    <CampusSlideshow>
+      <h1>Sign In</h1>
+      <p className="campus-auth-subtitle">
+        Sign in to your campus community and keep your CampusLoop moving.
+      </p>
+      <div className="campus-auth-role">
+        <span aria-hidden="true">●</span>
+        Student / Candidate
       </div>
-    </div>
+
+      <SignIn
+        routing="hash"
+        withSignUp={false}
+        signUpUrl="/register"
+        forceRedirectUrl="/"
+        fallbackRedirectUrl="/"
+        appearance={{
+          variables: {
+            colorPrimary: '#245ee5',
+            colorBackground: 'transparent',
+            colorText: '#172033',
+            colorTextSecondary: '#64748b',
+            borderRadius: '0.75rem',
+            fontFamily: 'inherit',
+          },
+          elements: {
+            rootBox: 'campus-clerk-root',
+            cardBox: 'campus-clerk-card-box',
+            card: 'campus-clerk-card',
+            header: 'hidden',
+            footer: 'campus-clerk-footer',
+            formFieldLabel: 'campus-clerk-label',
+            formFieldInput: 'campus-clerk-input',
+            formButtonPrimary: 'campus-clerk-primary',
+            socialButtonsBlockButton: 'campus-clerk-social',
+            dividerLine: 'campus-clerk-divider-line',
+            dividerText: 'campus-clerk-divider',
+          },
+        }}
+      />
+
+      <div className="campus-auth-admin-link">
+        <span>CampusLoop administrator?</span>
+        <Link to="/admin/login">Admin Login</Link>
+      </div>
+    </CampusSlideshow>
   )
 }
 

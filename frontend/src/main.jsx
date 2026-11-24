@@ -10,6 +10,19 @@ import './index.css'
 
 const clerkPublishableKey = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY
 
+// Clerk stores its current factor in the URL hash. Old/expired attempts can
+// otherwise reopen on a dead factor route instead of showing a fresh form.
+if (
+  ['/login', '/admin/login'].includes(window.location.pathname) &&
+  /^#\/factor-/.test(window.location.hash)
+) {
+  window.history.replaceState(
+    window.history.state,
+    '',
+    `${window.location.pathname}${window.location.search}`,
+  )
+}
+
 const root = ReactDOM.createRoot(document.getElementById('root'))
 
 if (!clerkPublishableKey) {

@@ -9,6 +9,9 @@ const eventSchema = new mongoose.Schema({
   description: { type: String, required: true, trim: true, maxlength: 3000 },
   organizer: { type: String, default: 'Student Community', trim: true },
   capacity: { type: Number, default: 50, min: 1 },
+  status: { type: String, enum: ['Pending', 'Approved', 'Rejected'], default: 'Pending', index: true },
+  reviewedAt: { type: Date, default: null },
+  reviewNote: { type: String, default: '', trim: true, maxlength: 500 },
   attendees: { type: [String], default: [] },
   ownerClerkId: { type: String, required: true, index: true },
 }, { timestamps: true })

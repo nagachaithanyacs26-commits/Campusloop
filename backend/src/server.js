@@ -19,6 +19,15 @@ const startServer = async () => {
       throw new Error('Clerk keys are missing from backend .env')
     }
 
+    if (
+      !process.env.ADMIN_EMAIL ||
+      !process.env.ADMIN_PASSWORD ||
+      !process.env.ADMIN_SESSION_SECRET ||
+      process.env.ADMIN_SESSION_SECRET.length < 32
+    ) {
+      throw new Error('ADMIN_EMAIL, ADMIN_PASSWORD, and a 32+ character ADMIN_SESSION_SECRET are required in backend .env')
+    }
+
     await connectDB()
 
     app.listen(PORT, () => {

@@ -1,4 +1,4 @@
-import { Infinity, Search, Bell, Sparkles, Users, BookOpen, CalendarDays, CircleHelp } from 'lucide-react'
+import { Infinity as InfinityIcon, Search, Bell, Sparkles, Users, BookOpen, CalendarDays, CircleHelp } from 'lucide-react'
 import './auth.css'
 
 const stories = [
@@ -16,7 +16,7 @@ export default function AuthExperience({ children, mode }) {
       <div className="auth-ambient auth-ambient-two" />
       <header className="auth-nav relative z-10 flex items-center justify-between px-6 py-5 sm:px-10 lg:px-14">
         <a href="/" className="flex items-center gap-2.5" aria-label="CampusLoop home">
-          <Infinity size={38} strokeWidth={3} className="text-indigo-400" />
+          <InfinityIcon size={38} strokeWidth={3} className="text-indigo-400" />
           <span className="text-xl font-black tracking-tight">Campus<span className="text-indigo-400">Loop</span></span>
         </a>
         <nav className="hidden items-center gap-8 text-sm font-medium text-white/65 md:flex"><a className="auth-nav-active" href="/login">Home</a><a href="/events">Browse</a><a href="/login">My Loop</a></nav>

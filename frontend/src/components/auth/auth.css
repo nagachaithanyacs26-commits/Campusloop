@@ -18,27 +18,25 @@
 .auth-poster:hover .auth-poster-orb { transform: scale(1.15) rotate(12deg); }
 .auth-panel { background: rgba(20, 19, 24, .82); backdrop-filter: blur(22px); }
 
-.auth-panel .cl-rootBox { width: 100%; }
-.auth-panel .cl-cardBox,
-.auth-panel .cl-card { width: 100%; background: transparent; border: 0; box-shadow: none; }
-.auth-panel .cl-header { display: none; }
-.auth-panel .cl-headerTitle { color: white; }
-.auth-panel .cl-headerSubtitle,
-.auth-panel .cl-dividerText,
-.auth-panel .cl-formFieldLabel { color: rgba(255,255,255,.67); }
-.auth-panel .cl-socialButtonsBlockButton,
-.auth-panel .cl-formFieldInput { color: white; background: rgba(255,255,255,.06); border-color: rgba(255,255,255,.14); }
-.auth-panel .cl-socialButtonsBlockButton:hover,
-.auth-panel .cl-formFieldInput:focus { background: rgba(255,255,255,.1); border-color: rgba(129,140,248,.8); }
-.auth-panel .cl-formButtonPrimary { background: #4f46e5; box-shadow: 0 8px 24px rgba(79,70,229,.3); }
-.auth-panel .cl-formButtonPrimary:hover { background: #6366f1; }
-.auth-panel .cl-footer,
-.auth-panel .cl-footer > div { background: transparent; }
-.auth-panel .cl-footerActionText { color: rgba(255,255,255,.55); }
-.auth-panel .cl-footerActionLink,
-.auth-panel .cl-identityPreviewEditButton { color: #a5b4fc; }
-.auth-panel .cl-dividerLine { background: rgba(255,255,255,.13); }
-.auth-panel .cl-internal-b3fm6y { color: rgba(255,255,255,.45); }
+.register-clerk-root { width: 100%; }
+.register-clerk-card-box,
+.register-clerk-card { width: 100%; border: 0 !important; background: transparent !important; box-shadow: none !important; }
+.register-clerk-headerTitle { color: white !important; }
+.register-clerk-headerSubtitle,
+.register-clerk-divider,
+.register-clerk-label { color: rgba(255,255,255,.67) !important; }
+.register-clerk-input { color: white !important; background: rgba(255,255,255,.06) !important; border-color: rgba(255,255,255,.14) !important; }
+.register-clerk-social { color: white !important; background: rgba(255,255,255,.05) !important; border-color: rgba(255,255,255,.15) !important; }
+.register-clerk-social:hover,
+.register-clerk-input:focus { background: rgba(255,255,255,.1) !important; border-color: rgba(129,140,248,.8) !important; }
+.register-clerk-primary { background: #4f46e5 !important; box-shadow: 0 8px 24px rgba(79,70,229,.3) !important; }
+.register-clerk-primary:hover { background: #6366f1 !important; }
+.register-clerk-footer,
+.register-clerk-footer > div { background: transparent !important; }
+.register-clerk-footerActionText { color: rgba(255,255,255,.55) !important; }
+.register-clerk-footerActionLink,
+.register-clerk-identityPreviewEditButton { color: #a5b4fc !important; }
+.register-clerk-dividerLine { background: rgba(255,255,255,.13) !important; }
 
 @media (max-width: 1023px) {
   .auth-intro { text-align: center; }

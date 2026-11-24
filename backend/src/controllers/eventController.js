@@ -5,7 +5,7 @@ import Event from '../models/Event.js'
 const shape = (event, userId) => ({ ...event.toObject(), id: event._id.toString(), attendees: event.attendees.length, registered: Boolean(userId && event.attendees.includes(userId)) })
 export const listEvents = async (req, res, next) => {
   try {
-    const events = await Event.find().sort({ date: 1, time: 1, createdAt: -1 })
+    const events = await Event.find({ $or: [{ status: 'Approved' }, { status: { $exists: false } }] }).sort({ date: 1, time: 1, createdAt: -1 })
     const uniqueEvents = []
     const seen = new Set()
     for (const event of events) {
@@ -26,7 +26,7 @@ export const createEvent = async (req, res, next) => {
       ? await Event.findOne({ date: req.body.date, title: new RegExp(`^${title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i') })
       : null
     if (existing) return res.status(409).json({ success: false, message: 'An event with this title and date already exists.' })
-    const event = await Event.create({ ...req.body, ownerClerkId: userId })
+    const event = await Event.create({ ...req.body, ownerClerkId: userId, status: 'Pending' })
     res.status(201).json({ success: true, event: shape(event, userId) })
   } catch (error) { next(error) }
 }

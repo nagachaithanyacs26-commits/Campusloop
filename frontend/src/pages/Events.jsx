@@ -201,7 +201,7 @@ function Events() {
     setActiveCategory('All Events');
     setSearch('');
 
-    toast.success('Event created successfully!');
+    toast.success('Event submitted for campus approval.');
   };
 
   const upcomingCount = events.filter(

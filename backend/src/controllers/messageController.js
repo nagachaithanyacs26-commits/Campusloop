@@ -15,8 +15,8 @@ export const listConversations = async (req, res, next) => {
     const userMap = new Map(users.map((user) => [user.clerkId, user]))
     res.json({ success: true, conversations: [...latest.values()].map((message) => {
       const person = userMap.get(message.otherId) || {}
-      const name = person.name || 'Campus Member'
-      return { id: message.otherId, name, initials: name.split(/\s+/).map((part) => part[0]).join('').slice(0, 2).toUpperCase(), course: person.department || 'Campus Member', lastMessage: message.text, time: message.createdAt, unread: 0 }
+      const name = message.otherId === 'campusloop-admin' ? 'CampusLoop Administration' : (person.name || 'Campus Member')
+      return { id: message.otherId, name, initials: message.otherId === 'campusloop-admin' ? 'CL' : name.split(/\s+/).map((part) => part[0]).join('').slice(0, 2).toUpperCase(), course: message.otherId === 'campusloop-admin' ? 'Official campus account' : (person.department || 'Campus Member'), lastMessage: message.text, time: message.createdAt, unread: 0 }
     }) })
   } catch (error) { next(error) }
 }

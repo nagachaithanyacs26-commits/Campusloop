@@ -1,7 +1,9 @@
+
 import express from 'express'
 import cors from 'cors'
 import { clerkMiddleware } from '@clerk/express'
 
+// Student routes
 import userRoutes from './routes/userRoutes.js'
 import healthRoutes from './routes/healthRoutes.js'
 import resourceRoutes from './routes/resourceRoutes.js'
@@ -15,7 +17,15 @@ import messageRoutes from './routes/messageRoutes.js'
 import bookingRoutes from './routes/bookingRoutes.js'
 import lostFoundRoutes from './routes/lostFoundRoutes.js'
 
+// Admin routes
+import adminAuthRoutes from './routes/adminAuthRoutes.js'
+import adminStudentRoutes from './routes/adminStudentRoutes.js'
+import adminResourceRoutes from './routes/adminResourceRoutes.js'
+import adminOperationsRoutes from './routes/adminOperationsRoutes.js'
+
 const app = express()
+
+// ---------------- MIDDLEWARE ----------------
 
 app.use(
   cors({
@@ -27,15 +37,19 @@ app.use(
 app.use(express.json({ limit: '10mb' }))
 app.use(express.urlencoded({ extended: true }))
 
-// Makes Clerk authentication available to Express routes.
+// Clerk middleware
 app.use(clerkMiddleware())
 
+// ---------------- ROOT ROUTE ----------------
+
 app.get('/', (req, res) => {
-  res.json({
+  res.status(200).json({
     success: true,
     message: 'Welcome to CampusLoop API',
   })
 })
+
+// ---------------- STUDENT API ROUTES ----------------
 
 app.use('/api/health', healthRoutes)
 app.use('/api/users', userRoutes)
@@ -50,19 +64,31 @@ app.use('/api/messages', messageRoutes)
 app.use('/api/bookings', bookingRoutes)
 app.use('/api/lost-found', lostFoundRoutes)
 
-// Not found
+// ---------------- ADMIN AUTHENTICATION ----------------
+
+app.use('/api/admin/auth', adminAuthRoutes)
+
+// ---------------- ADMIN STUDENT MANAGEMENT ----------------
+
+app.use('/api/admin/students', adminStudentRoutes)
+app.use('/api/admin/resources', adminResourceRoutes)
+app.use('/api/admin', adminOperationsRoutes)
+// ---------------- 404 NOT FOUND ----------------
+
 app.use((req, res) => {
-  res.status(404).json({
+  return res.status(404).json({
     success: false,
     message: 'API route not found',
+    path: req.originalUrl,
   })
 })
 
-// General error handler
-app.use((error, req, res, next) => {
-  console.error(error)
+// ---------------- GENERAL ERROR HANDLER ----------------
 
-  res.status(error.status || 500).json({
+app.use((error, req, res, next) => {
+  console.error('API ERROR:', error)
+
+  return res.status(error.status || 500).json({
     success: false,
     message: error.message || 'Internal server error',
   })
