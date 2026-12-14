@@ -23,7 +23,7 @@ export default function AdminHeader({ onMenuClick }) {
   }
 
   return (
-    <header className="sticky top-0 z-20 flex h-[76px] items-center justify-between border-b border-slate-200/80 bg-white/90 px-4 backdrop-blur-xl sm:px-7">
+    <header data-admin-topbar className="sticky top-0 z-20 flex h-[76px] items-center justify-between border-b border-slate-200/80 bg-white/90 px-4 backdrop-blur-xl sm:px-7">
       <div className="flex min-w-0 items-center gap-3">
         <button
           type="button"

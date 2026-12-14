@@ -1,0 +1,58 @@
+html.admin-theme-dark [data-admin-shell] {
+  background-color: #0f172a !important;
+  color: #e2e8f0;
+}
+
+html.admin-theme-dark [data-admin-shell] [data-admin-topbar] {
+  background-color: rgb(15 23 42 / 94%) !important;
+  border-color: #334155 !important;
+}
+
+html.admin-theme-dark [data-admin-shell] main [class*="bg-white"] {
+  background-color: #1e293b !important;
+}
+
+html.admin-theme-dark [data-admin-shell] main [class*="bg-slate-50"] {
+  background-color: #172235 !important;
+}
+
+html.admin-theme-dark [data-admin-shell] main [class*="bg-slate-100"] {
+  background-color: #273449 !important;
+}
+
+html.admin-theme-dark [data-admin-shell] main [class*="border-slate-100"],
+html.admin-theme-dark [data-admin-shell] main [class*="border-slate-200"] {
+  border-color: #334155 !important;
+}
+
+html.admin-theme-dark [data-admin-shell] [class*="text-slate-900"],
+html.admin-theme-dark [data-admin-shell] [class*="text-slate-800"],
+html.admin-theme-dark [data-admin-shell] [class*="text-slate-700"] {
+  color: #e2e8f0 !important;
+}
+
+html.admin-theme-dark [data-admin-shell] [class*="text-slate-600"],
+html.admin-theme-dark [data-admin-shell] [class*="text-slate-500"] {
+  color: #aebbd0 !important;
+}
+
+html.admin-theme-dark [data-admin-shell] [class*="text-slate-400"] {
+  color: #8fa0b8 !important;
+}
+
+html.admin-theme-dark [data-admin-shell] main input:not([type="checkbox"]),
+html.admin-theme-dark [data-admin-shell] main textarea,
+html.admin-theme-dark [data-admin-shell] main select {
+  background-color: #111c2e;
+  border-color: #475569;
+  color: #e2e8f0;
+}
+
+html.admin-theme-dark [data-admin-shell] main input::placeholder,
+html.admin-theme-dark [data-admin-shell] main textarea::placeholder {
+  color: #94a3b8;
+}
+
+html.admin-theme-dark [data-admin-shell] main [class*="shadow"] {
+  --tw-shadow-color: rgb(0 0 0 / 25%);
+}
