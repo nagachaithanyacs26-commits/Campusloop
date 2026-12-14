@@ -105,7 +105,7 @@ export const updateAdminLostFound = async (id, status) => (await api.patch(`/adm
 export const deleteAdminLostFound = async (id) => (await api.delete(`/admin/lost-found/${id}`, { withCredentials: true })).data
 export const getAdminPosts = async () => (await api.get('/admin/posts', { withCredentials: true })).data
 export const deleteAdminPost = async (id) => (await api.delete(`/admin/posts/${id}`, { withCredentials: true })).data
-export const getAdminStudyGroups = async () => (await api.get('/admin/study-groups', { withCredentials: true })).data
+export const getAdminStudyGroups = async () => (await api.get('/admin/study-groups', { withCredentials: true, timeout: 15000 })).data
 export const deleteAdminStudyGroup = async (id) => (await api.delete(`/admin/study-groups/${id}`, { withCredentials: true })).data
 export const getAdminAnnouncements = async () => (await api.get('/admin/announcements', { withCredentials: true })).data
 export const createAdminAnnouncement = async (payload) => (await api.post('/admin/announcements', payload, { withCredentials: true })).data
