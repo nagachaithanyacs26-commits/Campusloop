@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import toast from 'react-hot-toast'
 import {
   MapPin,
@@ -13,21 +13,14 @@ import {
   Code2,
   Globe,
   Sparkles,
-  Trophy,
   BookOpen,
-  Users,
-  CalendarDays,
-  Package,
-  ArrowUpRight,
-  Heart,
-  MessageCircle,
   Share2,
   ChevronRight,
   ExternalLink,
-  Zap,
+  ArrowUpRight,
+  Trophy,
   Star,
-  Award,
-  Clock,
+  Heart,
 } from 'lucide-react'
 
 import { useProfile } from '../context/ProfileContext'
@@ -50,36 +43,6 @@ const EMPTY_PROFILE = {
   website: '',
   avatar: '',
 }
-
-const INITIAL_ACTIVITIES = [
-  {
-    id: 1,
-    title: 'Building CampusLoop',
-    description:
-      'Working on a smart campus platform to help students connect, exchange resources, and collaborate on academic projects.',
-    date: 'Recently',
-    icon: Code2,
-    color: 'bg-indigo-100 text-indigo-600',
-    likes: 12,
-  },
-  {
-    id: 2,
-    title: 'Learning modern web development',
-    description:
-      'Exploring React, responsive interfaces, and interactive user experiences.',
-    date: 'This month',
-    icon: BookOpen,
-    color: 'bg-emerald-100 text-emerald-600',
-    likes: 8,
-  },
-]
-
-const HEADLINES = [
-  'Aspiring Software Developer',
-  'Technology Enthusiast',
-  'Creative Problem Solver',
-  'Future Innovator',
-]
 
 function getInitials(name = '') {
   return name
@@ -128,23 +91,8 @@ function Profile() {
   const [saving, setSaving] = useState(false)
 
   const [activeTab, setActiveTab] = useState('Overview')
-  const [headlineIndex, setHeadlineIndex] = useState(0)
   const [newSkill, setNewSkill] = useState('')
   const [newInterest, setNewInterest] = useState('')
-
-  // These activities are still frontend demo data.
-  const [activities, setActivities] = useState(INITIAL_ACTIVITIES)
-  const [likedActivities, setLikedActivities] = useState([])
-
-  useEffect(() => {
-    const timer = window.setInterval(() => {
-      setHeadlineIndex(
-        (previous) => (previous + 1) % HEADLINES.length
-      )
-    }, 2800)
-
-    return () => window.clearInterval(timer)
-  }, [])
 
   const safeProfile = {
     ...EMPTY_PROFILE,
@@ -173,31 +121,29 @@ function Profile() {
       100
   )
 
-  // These are illustrative demo statistics until their
-  // respective backend features are connected.
   const stats = [
     {
-      label: 'Connections',
-      value: '128',
-      icon: Users,
+      label: 'Skills',
+      value: safeProfile.skills.length,
+      icon: Code2,
       color: 'text-indigo-600 bg-indigo-50',
     },
     {
-      label: 'Resources shared',
-      value: '12',
-      icon: Package,
+      label: 'Interests',
+      value: safeProfile.interests.length,
+      icon: Sparkles,
       color: 'text-emerald-600 bg-emerald-50',
     },
     {
-      label: 'Events joined',
-      value: '8',
-      icon: CalendarDays,
+      label: 'Academic details',
+      value: [safeProfile.college, safeProfile.course, safeProfile.department, safeProfile.year].filter(Boolean).length,
+      icon: GraduationCap,
       color: 'text-amber-600 bg-amber-50',
     },
     {
-      label: 'Study groups',
-      value: '4',
-      icon: BookOpen,
+      label: 'Professional links',
+      value: [safeProfile.github, safeProfile.linkedin, safeProfile.website].filter(Boolean).length,
+      icon: Globe,
       color: 'text-violet-600 bg-violet-50',
     },
   ]
@@ -304,57 +250,6 @@ function Profile() {
     setEditing(false)
   }
 
-  function toggleLike(id) {
-    const alreadyLiked = likedActivities.includes(id)
-
-    setLikedActivities((previous) =>
-      alreadyLiked
-        ? previous.filter((item) => item !== id)
-        : [...previous, id]
-    )
-
-    setActivities((previous) =>
-      previous.map((activity) =>
-        activity.id === id
-          ? {
-              ...activity,
-              likes: Math.max(
-                0,
-                activity.likes + (alreadyLiked ? -1 : 1)
-              ),
-            }
-          : activity
-      )
-    )
-  }
-
-  function addActivity() {
-    const title = window.prompt('What would you like to share?')
-
-    if (!title?.trim()) return
-
-    const description = window.prompt(
-      'Add a short description for your activity:'
-    )
-
-    setActivities((previous) => [
-      {
-        id: Date.now(),
-        title: title.trim(),
-        description:
-          description?.trim() || 'Shared a new campus update.',
-        date: 'Just now',
-        icon: Sparkles,
-        color: 'bg-indigo-100 text-indigo-600',
-        likes: 0,
-      },
-      ...previous,
-    ])
-
-    setActiveTab('Activity')
-    toast.success('Your update has been published!')
-  }
-
   async function shareProfile() {
     const profileUrl = window.location.href
 
@@ -370,14 +265,16 @@ function Profile() {
     }
   }
 
-  function handleTabChange(tab) {
-    setActiveTab(tab)
-
-    if (!['Overview', 'Activity', 'Skills', 'Education'].includes(tab)) {
-      toast('This profile section is coming soon.', {
-        icon: '✨',
-      })
+  function downloadResume() {
+    const escapeHtml = (value = '') => String(value).replace(/[&<>"']/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char])
+    const printWindow = window.open('', '_blank', 'width=900,height=700')
+    if (!printWindow) {
+      toast.error('Allow pop-ups to prepare your resume.')
+      return
     }
+    const links = [safeProfile.linkedin, safeProfile.github, safeProfile.website].filter(Boolean)
+    printWindow.document.write(`<!doctype html><html><head><title>${escapeHtml(safeProfile.name || 'Student')} — Resume</title><meta name="viewport" content="width=device-width,initial-scale=1"><style>body{font:15px Arial,sans-serif;color:#1e293b;max-width:800px;margin:48px auto;padding:0 28px;line-height:1.55}h1{font-size:30px;margin:0;color:#111827}h2{font-size:16px;color:#4338ca;border-bottom:1px solid #e2e8f0;padding-bottom:7px;margin-top:28px}.sub{color:#4f46e5;font-weight:bold;margin:6px 0}.meta{color:#64748b;font-size:13px}.links{margin-top:12px;font-size:13px}.links a{color:#4338ca;margin-right:12px}.skills span{display:inline-block;background:#eef2ff;color:#4338ca;border-radius:20px;padding:5px 10px;margin:3px;font-size:12px}@media print{body{margin:0 auto;padding:0}}</style></head><body><h1>${escapeHtml(safeProfile.name || 'Student')}</h1><p class="sub">${escapeHtml(safeProfile.headline)}</p><p class="meta">${[safeProfile.course, safeProfile.department, safeProfile.year, safeProfile.college, safeProfile.location, safeProfile.email, safeProfile.phone].filter(Boolean).map(escapeHtml).join(' · ')}</p>${safeProfile.bio ? `<h2>About</h2><p>${escapeHtml(safeProfile.bio)}</p>` : ''}${safeProfile.college || safeProfile.course || safeProfile.department ? `<h2>Education</h2><p><strong>${escapeHtml(safeProfile.college)}</strong><br>${[safeProfile.course, safeProfile.department, safeProfile.year].filter(Boolean).map(escapeHtml).join(' · ')}</p>` : ''}${safeProfile.skills.length ? `<h2>Skills</h2><div class="skills">${safeProfile.skills.map((skill) => `<span>${escapeHtml(skill)}</span>`).join('')}</div>` : ''}${safeProfile.interests.length ? `<h2>Interests</h2><p>${safeProfile.interests.map(escapeHtml).join(' · ')}</p>` : ''}${links.length ? `<h2>Professional links</h2><p class="links">${links.map((link) => `<a href="${escapeHtml(link)}">${escapeHtml(link)}</a>`).join('')}</p>` : ''}<script>window.onload=()=>window.print()</script></body></html>`)
+    printWindow.document.close()
   }
 
   const inputClass =
@@ -475,6 +372,13 @@ function Profile() {
         <div className="flex flex-wrap gap-2">
           <button
             type="button"
+            onClick={downloadResume}
+            className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:text-indigo-600"
+          >
+            <BookOpen size={16} /> Download resume
+          </button>
+          <button
+            type="button"
             onClick={shareProfile}
             className="flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 hover:text-indigo-600"
           >
@@ -568,13 +472,8 @@ function Profile() {
                 {safeProfile.name || 'Your Name'}
               </h2>
 
-              <p
-                key={headlineIndex}
-                className="mt-2 min-h-7 text-sm font-semibold text-indigo-600 sm:text-base"
-              >
-                {headlineIndex === 0
-                  ? safeProfile.headline || HEADLINES[0]
-                  : HEADLINES[headlineIndex]}
+              <p className="mt-2 min-h-7 text-sm font-semibold text-indigo-600 sm:text-base">
+                {safeProfile.headline || 'Add a professional headline'}
               </p>
 
               <p className="mt-2 text-sm leading-6 text-slate-600">
@@ -669,11 +568,11 @@ function Profile() {
           </div>
 
           <div className="mt-7 flex gap-6 overflow-x-auto border-b border-slate-100">
-            {['Overview', 'Activity', 'Skills', 'Education'].map((tab) => (
+            {['Overview', 'Skills', 'Education'].map((tab) => (
               <button
                 key={tab}
                 type="button"
-                onClick={() => handleTabChange(tab)}
+                onClick={() => setActiveTab(tab)}
                 className={`relative shrink-0 pb-3 text-sm font-semibold ${
                   activeTab === tab
                     ? 'text-indigo-600'
@@ -746,139 +645,6 @@ function Profile() {
                 {safeProfile.bio || 'Add an introduction to tell your story.'}
               </p>
 
-              <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div className="rounded-2xl bg-indigo-50/70 p-4">
-                  <div className="flex items-center gap-2 text-indigo-600">
-                    <Zap size={18} />
-                    <span className="text-xs font-bold">My focus</span>
-                  </div>
-
-                  <p className="mt-2 text-sm font-semibold text-slate-800">
-                    Learning by building
-                  </p>
-
-                  <p className="mt-1 text-xs leading-5 text-slate-500">
-                    Turning new ideas into practical projects.
-                  </p>
-                </div>
-
-                <div className="rounded-2xl bg-emerald-50/70 p-4">
-                  <div className="flex items-center gap-2 text-emerald-600">
-                    <Users size={18} />
-                    <span className="text-xs font-bold">My mindset</span>
-                  </div>
-
-                  <p className="mt-2 text-sm font-semibold text-slate-800">
-                    Learn together
-                  </p>
-
-                  <p className="mt-1 text-xs leading-5 text-slate-500">
-                    Sharing knowledge and growing as a community.
-                  </p>
-                </div>
-              </div>
-            </section>
-          )}
-
-          {/* Activity */}
-          {(activeTab === 'Overview' || activeTab === 'Activity') && (
-            <section className="rounded-3xl border border-slate-200 bg-white p-5 sm:p-7">
-              <SectionHeading
-                eyebrow="My journey"
-                title="Recent Activity"
-                description="Projects, learning milestones, and campus updates."
-                action={
-                  <button
-                    type="button"
-                    onClick={addActivity}
-                    className="flex items-center gap-1.5 rounded-xl border border-indigo-100 px-3 py-2 text-xs font-bold text-indigo-600 hover:bg-indigo-50"
-                  >
-                    <Plus size={15} /> Share update
-                  </button>
-                }
-              />
-
-              {activities.length === 0 && (
-                <p className="py-8 text-center text-sm text-slate-400">
-                  Your activity will appear here.
-                </p>
-              )}
-
-              <div>
-                {activities.map((activity, index) => {
-                  const Icon = activity.icon
-                  const liked = likedActivities.includes(activity.id)
-
-                  return (
-                    <article
-                      key={activity.id}
-                      className={`py-5 ${
-                        index !== activities.length - 1
-                          ? 'border-b border-slate-100'
-                          : ''
-                      }`}
-                    >
-                      <div className="flex items-start gap-3">
-                        <div className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ${activity.color}`}>
-                          <Icon size={21} />
-                        </div>
-
-                        <div className="min-w-0 flex-1">
-                          <div className="flex flex-wrap items-center justify-between gap-2">
-                            <h3 className="text-sm font-bold text-slate-900">
-                              {activity.title}
-                            </h3>
-
-                            <span className="flex items-center gap-1 text-[10px] text-slate-400">
-                              <Clock size={12} /> {activity.date}
-                            </span>
-                          </div>
-
-                          <p className="mt-2 text-sm leading-6 text-slate-600">
-                            {activity.description}
-                          </p>
-
-                          <div className="mt-4 flex flex-wrap items-center gap-4">
-                            <button
-                              type="button"
-                              onClick={() => toggleLike(activity.id)}
-                              className={`flex items-center gap-1.5 text-xs font-semibold ${
-                                liked
-                                  ? 'text-rose-600'
-                                  : 'text-slate-400 hover:text-rose-500'
-                              }`}
-                            >
-                              <Heart
-                                size={16}
-                                fill={liked ? 'currentColor' : 'none'}
-                              />
-                              {activity.likes} Likes
-                            </button>
-
-                            <button
-                              type="button"
-                              onClick={() =>
-                                toast('Comments will be available when connected.')
-                              }
-                              className="flex items-center gap-1.5 text-xs font-semibold text-slate-400 hover:text-indigo-600"
-                            >
-                              <MessageCircle size={16} /> Comment
-                            </button>
-
-                            <button
-                              type="button"
-                              onClick={shareProfile}
-                              className="flex items-center gap-1.5 text-xs font-semibold text-slate-400 hover:text-indigo-600"
-                            >
-                              <Share2 size={15} /> Share
-                            </button>
-                          </div>
-                        </div>
-                      </div>
-                    </article>
-                  )
-                })}
-              </div>
             </section>
           )}
 
@@ -1046,61 +812,6 @@ function Profile() {
             </button>
           </section>
 
-          {/* Highlights */}
-          <section className="profile-card rounded-3xl border border-slate-200 bg-white p-5">
-            <SectionHeading
-              title="Highlights"
-              description="Your campus journey at a glance."
-            />
-
-            <div className="space-y-4">
-              <div className="flex gap-3">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-50 text-amber-600">
-                  <Award size={20} />
-                </div>
-
-                <div>
-                  <p className="text-sm font-bold text-slate-800">
-                    Continuous learner
-                  </p>
-                  <p className="mt-1 text-xs leading-5 text-slate-500">
-                    Exploring new skills and technologies.
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex gap-3">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
-                  <Users size={20} />
-                </div>
-
-                <div>
-                  <p className="text-sm font-bold text-slate-800">
-                    Community contributor
-                  </p>
-                  <p className="mt-1 text-xs leading-5 text-slate-500">
-                    Connecting and collaborating with students.
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex gap-3">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-violet-50 text-violet-600">
-                  <Sparkles size={20} />
-                </div>
-
-                <div>
-                  <p className="text-sm font-bold text-slate-800">
-                    Future focused
-                  </p>
-                  <p className="mt-1 text-xs leading-5 text-slate-500">
-                    Building experience through practical projects.
-                  </p>
-                </div>
-              </div>
-            </div>
-          </section>
-
           {/* Interests */}
           <section className="profile-card rounded-3xl border border-slate-200 bg-white p-5">
             <SectionHeading
@@ -1198,6 +909,27 @@ function Profile() {
 
             <form onSubmit={saveProfile}>
               <div className="max-h-[60vh] space-y-5 overflow-y-auto p-5 sm:p-8">
+                <div className="flex flex-wrap items-center gap-4 rounded-2xl bg-slate-50 p-4">
+                  <div className="flex h-16 w-16 items-center justify-center overflow-hidden rounded-2xl bg-indigo-100 text-xl font-bold text-indigo-700">
+                    {formData.avatar ? <img src={formData.avatar} alt="Profile preview" className="h-full w-full object-cover" /> : getInitials(formData.name) || 'ST'}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <label htmlFor="profile-avatar" className="text-sm font-bold text-slate-800">Profile photo</label>
+                    <p className="mt-1 text-xs text-slate-500">Choose a JPEG, PNG, or WebP image up to 1 MB.</p>
+                    <input id="profile-avatar" type="file" accept="image/jpeg,image/png,image/webp" className="mt-2 block w-full text-xs text-slate-500 file:mr-3 file:rounded-lg file:border-0 file:bg-indigo-50 file:px-3 file:py-2 file:font-semibold file:text-indigo-700" onChange={(event) => {
+                      const file = event.target.files?.[0]
+                      if (!file) return
+                      if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 1024 * 1024) {
+                        toast.error('Choose a JPEG, PNG, or WebP image up to 1 MB.')
+                        event.target.value = ''
+                        return
+                      }
+                      const reader = new FileReader()
+                      reader.onload = () => setFormData((current) => ({ ...current, avatar: String(reader.result || '') }))
+                      reader.readAsDataURL(file)
+                    }} />
+                  </div>
+                </div>
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div>
                     <label
