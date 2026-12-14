@@ -1,7 +1,9 @@
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useAuth } from '@clerk/react';
 import { useProfile } from '../../context/ProfileContext';
+import { getMyNotifications, markAllCampusNotificationsRead, markCampusNotificationRead } from '../../services/api';
 
 import {
   Bell,
@@ -11,16 +13,39 @@ import {
   UserRound,
   Settings,
   LogOut,
-  CircleUserRound,
   X,
+  Heart,
+  MessageCircle,
+  Megaphone,
+  Users,
+  LoaderCircle,
 } from 'lucide-react';
 
 export default function Header({ onMenuClick }) {
   const navigate = useNavigate();
+  const { getToken } = useAuth();
   const { profile } = useProfile();
 
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [notifications, setNotifications] = useState([]);
+  const [unreadCount, setUnreadCount] = useState(0);
+  const [notificationsLoading, setNotificationsLoading] = useState(false);
+  const [notificationAction, setNotificationAction] = useState(false);
+
+  useEffect(() => {
+    if (!notificationsOpen) return undefined;
+    let active = true;
+    setNotificationsLoading(true);
+    getToken().then((token) => getMyNotifications(token, { limit: 10 })).then((result) => {
+      if (!active) return;
+      setNotifications(result.notifications || []);
+      setUnreadCount(result.unreadCount || 0);
+    }).catch((error) => {
+      if (active) console.error('Notification loading error:', error);
+    }).finally(() => { if (active) setNotificationsLoading(false); });
+    return () => { active = false; };
+  }, [notificationsOpen, getToken]);
 
   // Generate initials from the student's profile name.
   const initials =
@@ -56,6 +81,38 @@ export default function Header({ onMenuClick }) {
     setProfileMenuOpen(false);
     setNotificationsOpen(false);
   }
+
+  async function openNotification(notification) {
+    try {
+      if (!notification.readAt) {
+        const token = await getToken();
+        await markCampusNotificationRead(notification._id, token);
+        setNotifications((current) => current.map((item) => item._id === notification._id ? { ...item, readAt: new Date().toISOString() } : item));
+        setUnreadCount((count) => Math.max(0, count - 1));
+      }
+      closeMenus();
+      if (notification.link) navigate(notification.link);
+    } catch (error) {
+      console.error('Could not mark notification as read:', error);
+      closeMenus();
+      if (notification.link) navigate(notification.link);
+    }
+  }
+
+  async function markAllRead() {
+    if (!unreadCount || notificationAction) return;
+    setNotificationAction(true);
+    try {
+      const token = await getToken();
+      await markAllCampusNotificationsRead(token);
+      const readAt = new Date().toISOString();
+      setNotifications((current) => current.map((item) => ({ ...item, readAt: item.readAt || readAt })));
+      setUnreadCount(0);
+    } catch (error) { console.error('Could not mark notifications as read:', error); }
+    finally { setNotificationAction(false); }
+  }
+
+  const notificationIcon = (type) => type === 'like' ? Heart : type === 'comment' || type === 'reply' ? MessageCircle : type === 'follower' ? Users : type === 'announcement' ? Megaphone : Bell;
 
   return (
     <header className="sticky top-0 z-30 flex h-[76px] items-center justify-between gap-4 border-b border-slate-200 bg-white/95 px-4 backdrop-blur sm:px-6 lg:px-8">
@@ -106,7 +163,7 @@ export default function Header({ onMenuClick }) {
           >
             <Bell size={20} />
 
-            <span className="absolute right-2 top-2 h-2 w-2 rounded-full border-2 border-white bg-rose-500" />
+            {unreadCount > 0 && <span className="absolute -right-1 -top-1 flex min-h-4 min-w-4 items-center justify-center rounded-full border-2 border-white bg-rose-500 px-1 text-[9px] font-bold text-white">{unreadCount > 9 ? '9+' : unreadCount}</span>}
           </button>
 
           {notificationsOpen && (
@@ -117,11 +174,9 @@ export default function Header({ onMenuClick }) {
                     Notifications
                   </h3>
 
-                  <p className="mt-0.5 text-xs text-slate-500">
-                    Your campus updates
-                  </p>
+                  <p className="mt-0.5 text-xs text-slate-500">{unreadCount ? `${unreadCount} unread update${unreadCount === 1 ? '' : 's'}` : 'You’re all caught up'}</p>
                 </div>
-
+                <button type="button" disabled={!unreadCount || notificationAction} onClick={markAllRead} className="mr-2 text-[11px] font-semibold text-indigo-600 hover:text-indigo-800 disabled:cursor-default disabled:text-slate-300">{notificationAction ? 'Saving…' : 'Mark all read'}</button>
                 <button
                   type="button"
                   onClick={() => setNotificationsOpen(false)}
@@ -132,54 +187,9 @@ export default function Header({ onMenuClick }) {
                 </button>
               </div>
 
-              <div className="p-3">
-                <div className="flex gap-3 rounded-xl p-3 transition hover:bg-slate-50">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-100 text-indigo-600">
-                    <UserRound size={19} />
-                  </div>
+              <div className="max-h-[min(420px,65vh)] overflow-y-auto p-2">{notificationsLoading ? <div className="flex items-center justify-center gap-2 p-8 text-xs text-slate-500"><LoaderCircle size={15} className="animate-spin" />Loading updates…</div> : notifications.length ? notifications.map((notification) => { const Icon = notificationIcon(notification.type); return <button key={notification._id} type="button" onClick={() => openNotification(notification)} className={`flex w-full items-start gap-3 rounded-xl p-3 text-left transition hover:bg-slate-50 ${notification.readAt ? '' : 'bg-indigo-50/60'}`}><div className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${notification.type === 'like' ? 'bg-rose-50 text-rose-500' : notification.type === 'announcement' ? 'bg-amber-50 text-amber-600' : 'bg-indigo-50 text-indigo-600'}`}><Icon size={17} /></div><span className="min-w-0 flex-1"><span className="block text-xs font-bold text-slate-800">{notification.title}</span><span className="mt-1 block line-clamp-2 text-[11px] leading-4 text-slate-500">{notification.message}</span><time className="mt-1 block text-[10px] text-slate-400">{notification.createdAt ? new Date(notification.createdAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' }) : ''}</time></span>{!notification.readAt && <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-indigo-500" />}</button> }) : <div className="px-4 py-9 text-center"><Bell size={22} className="mx-auto text-slate-300" /><p className="mt-2 text-sm font-semibold text-slate-700">No notifications yet</p><p className="mt-1 text-xs text-slate-500">Likes, replies, follows, and campus notices will appear here.</p></div>}</div>
 
-                  <div>
-                    <p className="text-sm font-semibold text-slate-800">
-                      Welcome to CampusLoop!
-                    </p>
-
-                    <p className="mt-1 text-xs leading-5 text-slate-500">
-                      Complete your profile and connect with your campus
-                      community.
-                    </p>
-                  </div>
-                </div>
-
-                <div className="mt-1 flex gap-3 rounded-xl p-3 transition hover:bg-slate-50">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-100 text-emerald-600">
-                    <CircleUserRound size={19} />
-                  </div>
-
-                  <div>
-                    <p className="text-sm font-semibold text-slate-800">
-                      Build your network
-                    </p>
-
-                    <p className="mt-1 text-xs leading-5 text-slate-500">
-                      Discover study groups, campus events, and shared
-                      resources.
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              <div className="border-t border-slate-100 p-3">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setNotificationsOpen(false);
-                    navigate('/events');
-                  }}
-                  className="w-full rounded-xl bg-indigo-50 py-2.5 text-xs font-bold text-indigo-600 transition hover:bg-indigo-100"
-                >
-                  Explore Campus Events
-                </button>
-              </div>
+              <div className="border-t border-slate-100 p-3"><button type="button" onClick={() => { closeMenus(); navigate('/feed'); }} className="w-full rounded-xl bg-indigo-50 py-2.5 text-xs font-bold text-indigo-600 transition hover:bg-indigo-100">Open Campus Feed</button></div>
             </div>
           )}
         </div>

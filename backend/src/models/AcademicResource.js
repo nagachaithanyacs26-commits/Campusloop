@@ -20,15 +20,8 @@ const academicResourceSchema = new mongoose.Schema(
     category: {
       type: String,
       required: true,
-      enum: [
-        'Notes',
-        'Previous Papers',
-        'Assignments',
-        'Books',
-        'Presentations',
-        'Study Guides',
-        'Other',
-      ],
+      trim: true,
+      maxlength: 80,
     },
 
     subject: {
@@ -72,11 +65,19 @@ const academicResourceSchema = new mongoose.Schema(
       required: true,
       trim: true,
     },
+    uploaderAvatar: { type: String, trim: true, default: '' },
 
     downloads: {
       type: Number,
       default: 0,
     },
+    academicYear: { type: String, trim: true, default: '', maxlength: 40 },
+    tags: { type: [String], default: [] },
+    coverImageUrl: { type: String, trim: true, default: '' },
+    coverImageAttachment: { name: String, url: String, publicId: String, resourceType: String, format: String, bytes: Number },
+    fileAttachment: { name: String, mimeType: String, url: String, publicId: String, resourceType: String, format: String, bytes: Number },
+    ratingAverage: { type: Number, default: 0, min: 0, max: 5 },
+    ratingCount: { type: Number, default: 0, min: 0 },
   },
   {
     timestamps: true,

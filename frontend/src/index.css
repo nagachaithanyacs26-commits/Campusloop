@@ -47,3 +47,112 @@ select:focus-visible {
   outline: 2px solid #4f46e5;
   outline-offset: 3px;
 }
+
+.dashboard-page {
+  animation: dashboard-arrive 420ms ease-out both;
+}
+
+.dashboard-hero {
+  background:
+    radial-gradient(ellipse at 88% 12%, rgb(129 140 248 / 32%), transparent 34%),
+    linear-gradient(118deg, #312e81 0%, #4338ca 48%, #6d28d9 100%);
+  box-shadow: 0 18px 48px rgb(67 56 202 / 18%);
+}
+
+.dashboard-hero-orb {
+  position: absolute;
+  pointer-events: none;
+  border-radius: 9999px;
+  border: 1px solid rgb(255 255 255 / 12%);
+}
+
+.dashboard-hero-orb-one {
+  width: 370px;
+  height: 370px;
+  right: -95px;
+  top: -215px;
+  box-shadow: 0 0 0 28px rgb(255 255 255 / 3%), 0 0 0 62px rgb(255 255 255 / 2%);
+}
+
+.dashboard-hero-orb-two {
+  width: 250px;
+  height: 250px;
+  right: 18%;
+  bottom: -215px;
+  background: rgb(255 255 255 / 4%);
+}
+
+.dashboard-rainbow-card::before {
+  position: absolute;
+  z-index: 2;
+  content: '';
+  inset: -1px;
+  padding: 1.5px;
+  border-radius: inherit;
+  background: conic-gradient(from var(--rainbow-angle, 0deg), #4285f4, #34a853, #fbbc04, #ea4335, #4285f4);
+  animation: rainbow-orbit 5s linear infinite;
+  pointer-events: none;
+  opacity: 0.78;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  transition: opacity 180ms ease;
+}
+
+.dashboard-rainbow-card:hover::before {
+  opacity: 1;
+}
+
+.dashboard-rainbow-frame {
+  isolation: isolate;
+}
+
+.dashboard-rainbow-frame::after {
+  position: absolute;
+  z-index: 0;
+  content: '';
+  inset: 0;
+  padding: 2px;
+  border-radius: inherit;
+  background: conic-gradient(from var(--rainbow-angle, 0deg), #4285f4, #34a853, #fbbc04, #ea4335, #4285f4);
+  animation: rainbow-orbit 5s linear infinite;
+  pointer-events: none;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+}
+
+@property --rainbow-angle {
+  syntax: '<angle>';
+  initial-value: 0deg;
+  inherits: false;
+}
+
+@keyframes rainbow-orbit {
+  to { --rainbow-angle: 360deg; }
+}
+
+@keyframes dashboard-arrive {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dashboard-page { animation: none; }
+  .dashboard-rainbow-card::before, .dashboard-rainbow-frame::after { animation: none; }
+}
+.form-input {
+  width: 100%;
+  border: 1px solid #e2e8f0;
+  border-radius: 0.75rem;
+  background: #fff;
+  padding: 0.7rem 0.8rem;
+  color: #0f172a;
+  font-size: 0.875rem;
+  outline: none;
+}
+
+.form-input:focus {
+  border-color: #818cf8;
+  box-shadow: 0 0 0 3px rgb(99 102 241 / 12%);
+}

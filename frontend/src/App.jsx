@@ -23,6 +23,7 @@ import ResourceManagement from './pages/admin/ResourceManagement'
 import Dashboard from './pages/Dashboard'
 import ResourceExchange from './pages/ResourceExchange'
 import CampusFeed from './pages/CampusFeed'
+import StudentPublicProfile from './pages/StudentPublicProfile'
 import Events from './pages/Events'
 import StudyGroups from './pages/StudyGroups'
 import Messages from './pages/Messages'
@@ -121,6 +122,7 @@ function App() {
 
         {/* Community */}
         <Route path="feed" element={<CampusFeed />} />
+        <Route path="students/:clerkId" element={<StudentPublicProfile />} />
         <Route path="events" element={<Events />} />
         <Route path="study-groups" element={<StudyGroups />} />
         <Route path="messages" element={<Messages />} />

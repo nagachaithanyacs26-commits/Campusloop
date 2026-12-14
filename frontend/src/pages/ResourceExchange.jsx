@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState } from 'react'
+﻿import { useEffect, useMemo, useState } from 'react'
 import { useAuth } from '@clerk/react'
+import { Link, useSearchParams } from 'react-router-dom'
 import {
   Search,
   SlidersHorizontal,
@@ -7,12 +8,16 @@ import {
   BookOpen,
   Cpu,
   Calculator,
-  FileText,
   Plus,
   MapPin,
   X,
   Heart,
+  FileText,
+  MessageCircle,
+  Eye,
 } from 'lucide-react'
+import CustomOptionSelect from '../components/CustomOptionSelect'
+import { resolveCustomOption } from '../utils/customOptions'
 
 import {
   getResources,
@@ -23,11 +28,13 @@ import {
 import toast from 'react-hot-toast'
 
 const categories = [
-  'All',
   'Electronics',
   'Books',
   'Stationery',
   'Study Materials',
+  'Lab Equipment',
+  'Sports Equipment',
+  'Project Materials',
 ]
 
 const resourceIcons = {
@@ -39,7 +46,8 @@ const resourceIcons = {
 }
 
 export default function ResourceExchange() {
-  const { getToken, isSignedIn } = useAuth()
+  const { getToken, isSignedIn, userId } = useAuth()
+  const [searchParams] = useSearchParams()
 
   const [search, setSearch] = useState('')
   const [category, setCategory] = useState('All')
@@ -47,11 +55,17 @@ export default function ResourceExchange() {
   const [showForm, setShowForm] = useState(false)
 
   const [resources, setResources] = useState([])
+  const [resourceView, setResourceView] = useState('Browse')
+  const [detailResource, setDetailResource] = useState(null)
   const [savedResources, setSavedResources] = useState([])
 
   const [loading, setLoading] = useState(true)
   const [submitting, setSubmitting] = useState(false)
   const [requestingId, setRequestingId] = useState(null)
+  const [resourceImages, setResourceImages] = useState([])
+  const [customCategory, setCustomCategory] = useState('')
+  const [resourceCategories, setResourceCategories] = useState(categories)
+  const [formCategory, setFormCategory] = useState(categories[0])
 
   // Load resources from MongoDB
   useEffect(() => {
@@ -65,6 +79,7 @@ export default function ResourceExchange() {
 
         if (isMounted && response.success) {
           setResources(response.resources || [])
+          setResourceCategories([...new Set([...categories, ...(response.resources || []).map((resource) => resource.category).filter(Boolean)])])
         }
       } catch (error) {
         console.error('Error loading resources:', error)
@@ -89,6 +104,13 @@ export default function ResourceExchange() {
     }
   }, [])
 
+  useEffect(() => {
+    const requestedResourceId = searchParams.get('resource')
+    if (!requestedResourceId) return
+    const requestedResource = resources.find((resource) => resource._id === requestedResourceId)
+    if (requestedResource) setDetailResource(requestedResource)
+  }, [resources, searchParams])
+
   // Search and filter resources
   const filteredResources = useMemo(() => {
     return resources.filter((resource) => {
@@ -103,15 +125,17 @@ export default function ResourceExchange() {
 
       const matchesSearch = searchText.includes(search.toLowerCase())
 
+      const matchesSaved = resourceView !== 'Saved' || savedResources.includes(resource._id)
+      const matchesMine = resourceView !== 'My listings' || resource.ownerClerkId === userId
       const matchesCategory =
         category === 'All' || resource.category === category
 
       const matchesType =
         type === 'All' || resource.type === type
 
-      return matchesSearch && matchesCategory && matchesType
+      return matchesSearch && matchesCategory && matchesType && matchesSaved && matchesMine
     })
-  }, [resources, search, category, type])
+  }, [resources, search, category, type, resourceView, savedResources, userId])
 
   // Add resource to MongoDB
   async function handleAddResource(event) {
@@ -122,7 +146,7 @@ export default function ResourceExchange() {
 
     const title = formData.get('title')?.toString().trim()
     const description = formData.get('description')?.toString().trim()
-    const selectedCategory = formData.get('category')?.toString()
+    const selectedCategory = resolveCustomOption(formData.get('category')?.toString() || '', customCategory)
     const selectedType = formData.get('type')?.toString()
 
     if (!title || !description) {
@@ -151,6 +175,11 @@ export default function ResourceExchange() {
           description,
           category: selectedCategory,
           type: selectedType,
+          condition: formData.get('condition')?.toString(),
+          price: formData.get('price')?.toString() || null,
+          location: formData.get('location')?.toString() || '',
+          exchangeFor: formData.get('exchangeFor')?.toString() || '',
+          images: await Promise.all(resourceImages.map(async (file) => ({ name: file.name, mimeType: file.type, dataUrl: await new Promise((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.onerror = reject; reader.readAsDataURL(file) }) }))),
         },
         token,
       )
@@ -165,6 +194,10 @@ export default function ResourceExchange() {
         setType('All')
         setSearch('')
         setShowForm(false)
+        setResourceCategories((current) => [...new Set([...current, selectedCategory])])
+        setCustomCategory('')
+        setFormCategory(categories[0])
+        setResourceImages([])
 
         form.reset()
 
@@ -185,6 +218,7 @@ export default function ResourceExchange() {
   // Send resource request to MongoDB
   async function handleRequestResource(resource) {
     const resourceId = resource._id
+    let durationDays
 
     if (!isSignedIn) {
       toast.error('Please sign in to request a resource.')
@@ -194,6 +228,13 @@ export default function ResourceExchange() {
     if (!resourceId) {
       toast.error('Invalid resource.')
       return
+    }
+
+    if (['Borrow', 'For Borrowing'].includes(resource.type)) {
+      const answer = window.prompt('How many days would you like to borrow this resource? (1–365)', '7')
+      if (answer === null) return
+      durationDays = Number(answer)
+      if (!Number.isInteger(durationDays) || durationDays < 1 || durationDays > 365) { toast.error('Enter a borrowing duration from 1 to 365 days.'); return }
     }
 
     try {
@@ -210,6 +251,7 @@ export default function ResourceExchange() {
         {
           resourceId,
           message: '',
+          ...(durationDays ? { durationDays } : {}),
         },
         token,
       )
@@ -342,7 +384,7 @@ export default function ResourceExchange() {
             />
           </div>
 
-          <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2">
             <SlidersHorizontal
               size={18}
               className="text-slate-500"
@@ -363,7 +405,8 @@ export default function ResourceExchange() {
         </div>
 
         <div className="mt-4 flex flex-wrap gap-2">
-          {categories.map((item) => (
+          {['Browse', 'Saved', 'My listings'].map((view) => <button key={view} type="button" onClick={() => setResourceView(view)} className={`rounded-full px-3 py-2 text-sm font-semibold ${resourceView === view ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600'}`}>{view}</button>)}
+          {['All', ...resourceCategories].map((item) => (
             <button
               key={item}
               type="button"
@@ -483,6 +526,7 @@ export default function ResourceExchange() {
                     </div>
                   </div>
 
+                  {resource.images?.[0]?.url && <img src={resource.images[0].url} alt={resource.title} className="mb-4 h-44 w-full rounded-xl object-cover" />}
                   <div className="mt-4">
 
                     <div className="mb-2 flex flex-wrap items-center gap-2">
@@ -491,7 +535,7 @@ export default function ResourceExchange() {
                         {resource.category}
                       </span>
 
-                      <span className="rounded-md bg-indigo-50 px-2 py-1 text-xs font-semibold text-indigo-700">
+              <span className="rounded-md bg-indigo-50 px-2 py-1 text-xs font-semibold text-indigo-700">
                         {resource.type}
                       </span>
 
@@ -500,6 +544,7 @@ export default function ResourceExchange() {
                     <h3 className="text-lg font-bold text-slate-900">
                       {resource.title}
                     </h3>
+                    {resource.price !== null && resource.price !== undefined && <p className="mt-1 text-lg font-bold text-emerald-700">INR {Number(resource.price).toLocaleString('en-IN')}</p>}
 
                     <p className="mt-2 min-h-12 text-sm leading-6 text-slate-500">
                       {resource.description}
@@ -534,10 +579,12 @@ export default function ResourceExchange() {
                     <MapPin size={13} />
 
                     <span>
-                      {resource.dueInfo || 'Check availability'}
+                      {resource.location || resource.dueInfo || 'Check availability'} Â· {resource.condition || 'Good condition'}
                     </span>
                   </div>
 
+                  <button type="button" onClick={() => setDetailResource(resource)} className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl border border-indigo-200 py-2.5 text-sm font-semibold text-indigo-700 hover:bg-indigo-50"><Eye size={15} />View details</button>
+                  <Link to="/messages" className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-50"><MessageCircle size={15} />Contact owner</Link>
                   <button
                     type="button"
                     disabled={
@@ -648,27 +695,7 @@ export default function ResourceExchange() {
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
 
                 <div>
-                  <label
-                    htmlFor="resource-category"
-                    className="mb-1 block text-sm font-medium text-slate-700"
-                  >
-                    Category
-                  </label>
-
-                  <select
-                    id="resource-category"
-                    name="category"
-                    required
-                    className="w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-sm outline-none focus:border-indigo-400"
-                  >
-                    {categories
-                      .filter((item) => item !== 'All')
-                      .map((item) => (
-                        <option key={item} value={item}>
-                          {item}
-                        </option>
-                      ))}
-                  </select>
+                  <CustomOptionSelect id="resource-category" name="category" label="Category" value={formCategory} customValue={customCategory} onChange={(value) => { setFormCategory(value); if (value !== '__campusloop_other__') setCustomCategory('') }} onCustomChange={setCustomCategory} options={resourceCategories} required />
                 </div>
 
                 <div>
@@ -687,10 +714,22 @@ export default function ResourceExchange() {
                   >
                     <option value="Borrow">Borrow</option>
                     <option value="Share">Share</option>
+                    <option value="Free">Free</option>
+                    <option value="For Sale">For sale</option>
+                    <option value="For Borrowing">For borrowing</option>
+                    <option value="For Exchange">For exchange</option>
                   </select>
                 </div>
 
               </div>
+
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <label className="block text-sm font-medium text-slate-700">Condition<select name="condition" className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-sm"><option>Good</option><option>New</option><option>Like New</option><option>Used</option></select></label>
+                <label className="block text-sm font-medium text-slate-700">Price (for sale)<input name="price" type="number" min="0" step="0.01" className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-3 text-sm" placeholder="Price" /></label>
+                <label className="block text-sm font-medium text-slate-700">Pickup location<input name="location" maxLength="120" className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-3 text-sm" placeholder="Library, block, or campus area" /></label>
+                <label className="block text-sm font-medium text-slate-700">Exchange for<input name="exchangeFor" maxLength="500" className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-3 text-sm" placeholder="Optional item or resource" /></label>
+              </div>
+              <label className="block text-sm font-medium text-slate-700">Photos (up to 4)<input type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" multiple className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-3 text-sm" onChange={(event) => setResourceImages(Array.from(event.target.files || []).slice(0, 4))} /><span className="mt-1 block text-xs text-slate-500">Each photo must be 2 MB or smaller.</span></label>
 
               <div className="flex flex-col-reverse gap-3 pt-2 sm:flex-row sm:justify-end">
 
@@ -717,6 +756,8 @@ export default function ResourceExchange() {
           </div>
         </div>
       )}
+
+      {detailResource && <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-950/55 p-4" onMouseDown={(event) => { if (event.target === event.currentTarget) setDetailResource(null) }}><section role="dialog" aria-modal="true" aria-labelledby="resource-detail-title" className="my-auto w-full max-w-2xl overflow-hidden rounded-3xl bg-white shadow-2xl"><div className="flex items-center justify-between border-b border-slate-100 p-5"><div><p className="text-xs font-bold uppercase tracking-wider text-indigo-600">Resource details</p><h2 id="resource-detail-title" className="mt-1 text-xl font-bold text-slate-900">{detailResource.title}</h2></div><button type="button" onClick={() => setDetailResource(null)} aria-label="Close details" className="rounded-xl p-2 text-slate-500 hover:bg-slate-100"><X size={18} /></button></div><div className="max-h-[75vh] space-y-4 overflow-y-auto p-5">{detailResource.images?.length > 0 && <div className="grid gap-2 sm:grid-cols-2">{detailResource.images.map((image) => <img key={image.publicId || image.url} src={image.url} alt={image.name || detailResource.title} className="h-52 w-full rounded-xl object-cover" />)}</div>}<div className="flex flex-wrap gap-2"><span className="rounded-full bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-700">{detailResource.category}</span><span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-slate-700">{detailResource.type}</span><span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">{detailResource.condition || 'Good condition'}</span></div><p className="whitespace-pre-wrap text-sm leading-7 text-slate-600">{detailResource.description}</p><div className="grid gap-3 rounded-2xl bg-slate-50 p-4 text-sm sm:grid-cols-2"><p><span className="font-semibold text-slate-800">Owner:</span> {detailResource.owner}</p><p><span className="font-semibold text-slate-800">Department:</span> {detailResource.department}</p><p><span className="font-semibold text-slate-800">Location:</span> {detailResource.location || 'Ask owner'}</p><p><span className="font-semibold text-slate-800">Price:</span> {detailResource.price != null ? `INR ${Number(detailResource.price).toLocaleString('en-IN')}` : 'Free / not listed'}</p>{detailResource.exchangeFor && <p className="sm:col-span-2"><span className="font-semibold text-slate-800">Interested in exchange:</span> {detailResource.exchangeFor}</p>}</div></div><div className="flex justify-end border-t border-slate-100 p-5"><button type="button" onClick={() => setDetailResource(null)} className="rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white">Done</button></div></section></div>}
 
     </div>
   )

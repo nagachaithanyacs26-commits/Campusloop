@@ -29,10 +29,10 @@ const audit = async (req, action, targetType, targetId = '', targetLabel = '', d
   })
 }
 
-const weekStart = () => {
+const rangeStart = (days) => {
   const start = new Date()
   start.setHours(0, 0, 0, 0)
-  start.setDate(start.getDate() - 6)
+  start.setDate(start.getDate() - (days - 1))
   return start
 }
 
@@ -43,30 +43,39 @@ const dailyCounts = async (Model, start) => Model.aggregate([
 
 export const getAdminOverview = async (req, res, next) => {
   try {
-    const start = weekStart()
+    const requestedDays = Number.parseInt(req.query.days, 10)
+    const days = [7, 30, 90].includes(requestedDays) ? requestedDays : 7
+    const start = rangeStart(days)
     const [
       students, resources, availableResources, events, pendingEvents,
       posts, groups, openLostFound, pendingBookings, pendingResourceRequests,
-      pendingPermissions, openReports, userDaily, eventDaily, postDaily, recentActivity,
+      pendingPermissions, openReports, userDaily, eventDaily, postDaily, resourceDaily, recentActivity,
+      recentStudents, recentEvents, recentResources, departmentBreakdown, totalRegistrations,
     ] = await Promise.all([
       User.countDocuments(), Resource.countDocuments(), Resource.countDocuments({ status: 'Available' }),
       Event.countDocuments(), Event.countDocuments({ status: 'Pending' }), Post.countDocuments(),
       StudyGroup.countDocuments(), LostFoundItem.countDocuments({ status: 'Open' }),
       Booking.countDocuments({ status: 'Pending' }), ResourceRequest.countDocuments({ status: 'Pending' }),
       PermissionRequest.countDocuments({ status: 'Pending' }), Report.countDocuments({ status: { $in: ['Open', 'In review'] } }),
-      dailyCounts(User, start), dailyCounts(Event, start), dailyCounts(Post, start),
+      dailyCounts(User, start), dailyCounts(Event, start), dailyCounts(Post, start), dailyCounts(Resource, start),
       AuditLog.find().sort({ createdAt: -1 }).limit(8).lean(),
+      User.find().select('name department year course avatar createdAt').sort({ createdAt: -1 }).limit(5).lean(),
+      Event.find({ status: 'Approved', date: { $gte: new Date().toISOString().slice(0, 10) } }).select('title date time location organizer attendees status').sort({ date: 1, time: 1 }).limit(5).lean(),
+      Resource.find().select('title category type owner createdAt downloads status').sort({ createdAt: -1 }).limit(5).lean(),
+      User.aggregate([{ $match: { department: { $nin: ['', null] } } }, { $group: { _id: '$department', count: { $sum: 1 } } }, { $sort: { count: -1 } }, { $limit: 6 }]),
+      Event.aggregate([{ $match: { status: 'Approved' } }, { $project: { count: { $size: { $ifNull: ['$attendees', []] } } } }, { $group: { _id: null, total: { $sum: '$count' } } }]),
     ])
 
     const byDay = (items) => new Map(items.map((item) => [item._id, item.count]))
     const userMap = byDay(userDaily)
     const eventMap = byDay(eventDaily)
     const postMap = byDay(postDaily)
-    const trend = Array.from({ length: 7 }, (_, index) => {
+    const resourceMap = byDay(resourceDaily)
+    const trend = Array.from({ length: days }, (_, index) => {
       const day = new Date(start)
       day.setDate(start.getDate() + index)
       const key = day.toISOString().slice(0, 10)
-      return { date: key, students: userMap.get(key) || 0, events: eventMap.get(key) || 0, posts: postMap.get(key) || 0 }
+      return { date: key, students: userMap.get(key) || 0, events: eventMap.get(key) || 0, posts: postMap.get(key) || 0, resources: resourceMap.get(key) || 0 }
     })
 
     return res.json({
@@ -78,6 +87,14 @@ export const getAdminOverview = async (req, res, next) => {
       },
       trend,
       recentActivity,
+      rangeDays: days,
+      insights: {
+        recentStudents,
+        upcomingEvents: recentEvents,
+        recentResources,
+        departments: departmentBreakdown,
+        totalRegistrations: totalRegistrations[0]?.total || 0,
+      },
     })
   } catch (error) { return next(error) }
 }

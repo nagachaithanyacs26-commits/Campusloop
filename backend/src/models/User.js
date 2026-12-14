@@ -93,6 +93,12 @@ const userSchema = new mongoose.Schema(
       default: '',
     },
 
+    followers: { type: [String], default: [] },
+    following: { type: [String], default: [] },
+    savedAcademicResourceIds: { type: [String], default: [] },
+    savedLostFoundIds: { type: [String], default: [] },
+    savedStudyGroupIds: { type: [String], default: [] },
+
     settings: {
       emailNotifications: { type: Boolean, default: true },
       eventReminders: { type: Boolean, default: true },

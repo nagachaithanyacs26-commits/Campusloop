@@ -22,11 +22,14 @@ export const createEvent = async (req, res, next) => {
   try {
     const { userId } = getAuth(req)
     const title = req.body.title?.trim()
+    const category = typeof req.body.category === 'string' ? req.body.category.trim() : 'General'
+    if (!title || title.length > 150 || !category || category.length > 80) return res.status(400).json({ success: false, message: 'Event title and category must be within their character limits.' })
+    if (!req.body.date || !req.body.time || !req.body.location?.trim() || !req.body.description?.trim()) return res.status(400).json({ success: false, message: 'Date, time, location, and description are required.' })
     const existing = title && req.body.date
       ? await Event.findOne({ date: req.body.date, title: new RegExp(`^${title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i') })
       : null
     if (existing) return res.status(409).json({ success: false, message: 'An event with this title and date already exists.' })
-    const event = await Event.create({ ...req.body, ownerClerkId: userId, status: 'Pending' })
+    const event = await Event.create({ ...req.body, title, category, ownerClerkId: userId, status: 'Pending' })
     res.status(201).json({ success: true, event: shape(event, userId) })
   } catch (error) { next(error) }
 }

@@ -1,698 +1,198 @@
-import { useEffect, useMemo, useState } from 'react';
-import { useAuth } from '@clerk/react';
-import { getStudyGroups, createStudyGroup, toggleStudyGroupMembership } from '../services/api';
-import {
-  Search,
-  Users,
-  BookOpen,
-  Plus,
-  X,
-  CalendarDays,
-  Clock,
-  MapPin,
-  GraduationCap,
-  Code,
-  Calculator,
-  Brain,
-  CheckCircle,
-  UserPlus,
-} from 'lucide-react';
-import toast from 'react-hot-toast';
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { useAuth } from '@clerk/react'
+import { BookOpen, CalendarDays, CheckCircle2, Clock3, GraduationCap, ImagePlus, LoaderCircle, MapPin, MessageCircle, Plus, Search, Share2, ShieldCheck, Sparkles, Users, UserPlus, X, Bookmark, SlidersHorizontal, Wifi, FileText, Send, ThumbsUp, Pin } from 'lucide-react'
+import toast from 'react-hot-toast'
+import CustomOptionSelect from '../components/CustomOptionSelect'
+import { OTHER_OPTION_VALUE } from '../utils/customOptions'
+import { createStudyGroup, createStudyGroupActivity, getStudyGroupActivities, getStudyGroups, removeStudyGroupMember, reviewStudyGroupRequest, toggleSavedStudyGroup, toggleStudyGroupMembership, updateStudyGroupActivity } from '../services/api'
 
-const initialGroups = [
-  {
-    id: 1,
-    name: 'Data Structures & Algorithms',
-    subject: 'Computer Science',
-    description:
-      'Practice DSA problems together, discuss algorithms, and prepare for coding interviews.',
-    schedule: 'Monday and Wednesday',
-    time: '5:00 PM',
-    location: 'Library, Floor 2',
-    members: 12,
-    capacity: 20,
-    level: 'Intermediate',
-    initials: 'DS',
-    color: 'bg-indigo-100 text-indigo-700',
-  },
-  {
-    id: 2,
-    name: 'Machine Learning Study Circle',
-    subject: 'Artificial Intelligence',
-    description:
-      'Learn machine learning concepts, explore datasets, and build beginner-friendly AI projects.',
-    schedule: 'Tuesday and Thursday',
-    time: '4:00 PM',
-    location: 'Computer Lab 1',
-    members: 8,
-    capacity: 15,
-    level: 'Beginner',
-    initials: 'ML',
-    color: 'bg-violet-100 text-violet-700',
-  },
-  {
-    id: 3,
-    name: 'Database Management Systems',
-    subject: 'Database Systems',
-    description:
-      'Review SQL, normalization, ER diagrams, and important exam questions together.',
-    schedule: 'Friday',
-    time: '3:30 PM',
-    location: 'Room 204',
-    members: 15,
-    capacity: 20,
-    level: 'All Levels',
-    initials: 'DB',
-    color: 'bg-emerald-100 text-emerald-700',
-  },
-  {
-    id: 4,
-    name: 'Mathematics Problem Solvers',
-    subject: 'Mathematics',
-    description:
-      'Work through challenging mathematics problems and help each other prepare for exams.',
-    schedule: 'Saturday',
-    time: '10:00 AM',
-    location: 'Central Library',
-    members: 9,
-    capacity: 18,
-    level: 'All Levels',
-    initials: 'MA',
-    color: 'bg-amber-100 text-amber-700',
-  },
-  {
-    id: 5,
-    name: 'Web Development Project Team',
-    subject: 'Web Development',
-    description:
-      'Collaborate on React projects, practice frontend development, and share coding resources.',
-    schedule: 'Wednesday and Friday',
-    time: '5:30 PM',
-    location: 'Innovation Lab',
-    members: 6,
-    capacity: 12,
-    level: 'Beginner',
-    initials: 'WD',
-    color: 'bg-cyan-100 text-cyan-700',
-  },
-  {
-    id: 6,
-    name: 'Operating Systems Revision',
-    subject: 'Computer Science',
-    description:
-      'Study processes, threads, memory management, scheduling algorithms, and exam topics.',
-    schedule: 'Thursday',
-    time: '2:00 PM',
-    location: 'Room 105',
-    members: 10,
-    capacity: 16,
-    level: 'Intermediate',
-    initials: 'OS',
-    color: 'bg-rose-100 text-rose-700',
-  },
-];
-
-const categories = [
-  'All Subjects',
-  'Computer Science',
-  'Artificial Intelligence',
-  'Database Systems',
-  'Mathematics',
-  'Web Development',
-];
-
-const emptyForm = {
-  name: '',
-  subject: 'Computer Science',
-  description: '',
-  schedule: '',
-  time: '',
-  location: '',
-  capacity: '15',
-  level: 'All Levels',
-};
+const categories = ['Computer Science', 'Artificial Intelligence', 'Machine Learning', 'Data Science', 'Web Development', 'Database Systems', 'Data Structures and Algorithms', 'Mathematics', 'Programming', 'Competitive Exams', 'Interview Preparation', 'Project Collaboration', 'Engineering Subjects', 'Other']
+const subjects = [...new Set(categories)]
+const categoryCovers = {
+  'Computer Science': 'photo-1518770660439-4636190af475', 'Artificial Intelligence': 'photo-1677442136019-21780ecad995', 'Machine Learning': 'photo-1555949963-ff9fe0c870eb',
+  'Data Science': 'photo-1551288049-bebda4e38f71', 'Web Development': 'photo-1498050108023-c5249f4df085', 'Database Systems': 'photo-1544383835-bda2bc66a55d',
+  'Data Structures and Algorithms': 'photo-1515879218367-8466d910aaa4', Mathematics: 'photo-1635070041078-e363dbe005cb', Programming: 'photo-1461749280684-dccba630e2f6',
+  'Competitive Exams': 'photo-1434030216411-0b793f4b4173', 'Interview Preparation': 'photo-1521737711867-e3b97375f902', 'Project Collaboration': 'photo-1522071820081-009f0129c71c', 'Engineering Subjects': 'photo-1581092921461-eab62e97a780', Other: 'photo-1434030216411-0b793f4b4173',
+}
+const emptyForm = { name: '', subject: 'Computer Science', subjectCustom: '', category: 'Computer Science', categoryCustom: '', description: '', schedule: '', time: '', location: '', capacity: '15', level: 'All Levels', levelCustom: '', course: '', department: '', semester: '', academicYear: '', topicsText: '', visibility: 'Public', requirements: '', rules: '', meetingType: 'Offline', coverImage: null }
+const getCover = (group) => group.coverImage?.url || `https://images.unsplash.com/${categoryCovers[group.category] || categoryCovers[group.subject] || categoryCovers.Other}?auto=format&fit=crop&w=1000&q=80`
+const toDataUrl = (file) => new Promise((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.onerror = reject; reader.readAsDataURL(file) })
 
 function StudyGroups() {
-  const { getToken } = useAuth();
-  const [groups, setGroups] = useState([]);
-  const [search, setSearch] = useState('');
-  const [activeCategory, setActiveCategory] = useState('All Subjects');
+  const { getToken, userId } = useAuth()
+  const [groups, setGroups] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [submitting, setSubmitting] = useState(false)
+  const [search, setSearch] = useState('')
+  const [subjectFilter, setSubjectFilter] = useState('All subjects')
+  const [categoryFilter, setCategoryFilter] = useState('All categories')
+  const [modeFilter, setModeFilter] = useState('Any mode')
+  const [sort, setSort] = useState('newest')
+  const [tab, setTab] = useState('Discover')
+  const [showForm, setShowForm] = useState(false)
+  const [form, setForm] = useState(emptyForm)
+  const [preview, setPreview] = useState('')
+  const [selected, setSelected] = useState(null)
+  const [busyId, setBusyId] = useState('')
+  const [activityGroup, setActivityGroup] = useState(null)
+  const [activities, setActivities] = useState([])
+  const [activityType, setActivityType] = useState('discussion')
+  const [activityForm, setActivityForm] = useState({ title: '', description: '', sessionDate: '', startTime: '', endTime: '', meetingType: 'Offline', meetingLocation: '', participantLimit: '', deadline: '', assigneeIds: [], file: null })
+  const [activityLoading, setActivityLoading] = useState(false)
+  const [upcomingSessions, setUpcomingSessions] = useState([])
 
-  const [showModal, setShowModal] = useState(false);
-  const [form, setForm] = useState(emptyForm);
-  useEffect(() => { getStudyGroups().then((result) => setGroups(result.groups || [])).catch((error) => toast.error(error.response?.data?.message || 'Unable to load study groups.')); }, []);
+  const refresh = useCallback(async () => {
+    try { setLoading(true); const token = await getToken(); const result = await getStudyGroups(token); const rows = result.groups || []; setGroups(rows); const joinedRows = rows.filter((group) => group.joined); const activityResults = await Promise.all(joinedRows.map((group) => getStudyGroupActivities(group.id, token).catch(() => ({ activities: [] })))); setUpcomingSessions(activityResults.flatMap((result, index) => (result.activities || []).filter((activity) => activity.type === 'session' && new Date(activity.sessionDate) >= new Date()).map((activity) => ({ ...activity, group: joinedRows[index] }))).sort((a, b) => new Date(a.sessionDate) - new Date(b.sessionDate))); return rows }
+    catch (error) { toast.error(error.response?.data?.message || 'Unable to load study groups.') }
+    finally { setLoading(false) }
+  }, [getToken])
+  useEffect(() => { refresh() }, [refresh])
+  useEffect(() => { if (!form.coverImage) { setPreview(''); return } const url = URL.createObjectURL(form.coverImage); setPreview(url); return () => URL.revokeObjectURL(url) }, [form.coverImage])
 
-  const filteredGroups = useMemo(() => {
-    const query = search.trim().toLowerCase();
+  const joined = groups.filter((group) => group.joined)
+  const owned = groups.filter((group) => group.ownerClerkId === userId)
+  const requestGroups = owned.filter((group) => group.joinRequests?.length)
+  const sessions = upcomingSessions
+  const filtered = useMemo(() => {
+    const query = search.trim().toLowerCase()
+    let rows = groups.filter((group) => {
+      if (tab === 'My Groups' && !group.joined) return false
+      if (tab === 'Created by Me' && group.ownerClerkId !== userId) return false
+      if (tab === 'Saved Groups' && !group.saved) return false
+      if (tab === 'Invitations' && !(group.ownerClerkId === userId && group.joinRequests?.length)) return false
+      if (tab === 'Upcoming Sessions' && !group.joined) return false
+      const haystack = [group.name, group.description, group.subject, group.category, group.ownerName, group.course, group.department, ...(group.topics || [])].join(' ').toLowerCase()
+      return (!query || haystack.includes(query)) && (subjectFilter === 'All subjects' || group.subject === subjectFilter) && (categoryFilter === 'All categories' || (group.category || group.subject) === categoryFilter) && (modeFilter === 'Any mode' || (group.meetingType || 'Offline') === modeFilter)
+    })
+    if (tab === 'Upcoming Sessions') rows.sort((a, b) => a.schedule.localeCompare(b.schedule))
+    else rows.sort((a, b) => sort === 'popular' || sort === 'members' ? (b.members ?? b.memberCount ?? 0) - (a.members ?? a.memberCount ?? 0) : new Date(b.createdAt) - new Date(a.createdAt))
+    return rows
+  }, [groups, tab, userId, search, subjectFilter, categoryFilter, modeFilter, sort])
 
-    return groups.filter((group) => {
-      const matchesSearch =
-        group.name.toLowerCase().includes(query) ||
-        group.subject.toLowerCase().includes(query) ||
-        group.description.toLowerCase().includes(query);
+  async function changeMembership(group) {
+    try { setBusyId(group.id); const token = await getToken(); const result = await toggleStudyGroupMembership(group.id, token); setGroups((rows) => rows.map((item) => item.id === group.id ? result.group : item)); if (!result.group.joined) setUpcomingSessions((items) => items.filter((session) => session.group.id !== group.id)); if (result.group.joinRequestStatus && !group.joinRequestStatus) toast.success('Join request sent to the group owner.'); else if (group.joinRequestStatus && !result.group.joinRequestStatus) toast.success('Join request cancelled.'); else toast.success(result.group.joined ? `You joined ${group.name}.` : `You left ${group.name}.`) }
+    catch (error) { toast.error(error.response?.data?.message || 'Unable to update membership.') }
+    finally { setBusyId('') }
+  }
 
-      const matchesCategory =
-        activeCategory === 'All Subjects' ||
-        group.subject === activeCategory;
+  async function toggleSave(group) {
+    try { const token = await getToken(); const result = await toggleSavedStudyGroup(group.id, token); setGroups((rows) => rows.map((item) => item.id === group.id ? { ...item, saved: result.saved } : item)); toast.success(result.saved ? 'Group saved.' : 'Group removed from saved.') }
+    catch (error) { toast.error(error.response?.data?.message || 'Unable to save group.') }
+  }
 
-      return matchesSearch && matchesCategory;
-    });
-  }, [groups, search, activeCategory]);
+  async function reviewRequest(group, request, decision) {
+    try { setBusyId(request.userId); const token = await getToken(); await reviewStudyGroupRequest(group.id, request.userId, decision, token); await refresh(); toast.success(decision === 'Accepted' ? `${request.name} joined the group.` : 'Request declined.') }
+    catch (error) { toast.error(error.response?.data?.message || 'Unable to review request.') }
+    finally { setBusyId('') }
+  }
 
-  const handleJoin = async (group) => {
-    try { const token = await getToken(); const result = await toggleStudyGroupMembership(group.id, token); setGroups((items) => items.map((item) => item.id === group.id ? result.group : item)); toast.success(result.group.joined ? `You joined ${group.name}!` : `You left ${group.name}.`); }
-    catch (error) { toast.error(error.response?.data?.message || 'Unable to update group membership.'); }
-  };
+  async function openActivities(group, type = '') {
+    try { setActivityLoading(true); const token = await getToken(); const result = await getStudyGroupActivities(group.id, token); setActivityGroup(group); setActivities(result.activities || []); if (type) setActivityType(type) }
+    catch (error) { toast.error(error.response?.data?.message || 'Join the group to access its collaboration space.') }
+    finally { setActivityLoading(false) }
+  }
 
-  const handleCreateGroup = async (event) => {
-    event.preventDefault();
-
-    if (
-      !form.name.trim() ||
-      !form.description.trim() ||
-      !form.schedule.trim() ||
-      !form.time.trim() ||
-      !form.location.trim()
-    ) {
-      toast.error('Please complete all required fields.');
-      return;
-    }
-
+  async function submitActivity(event) {
+    event.preventDefault()
+    if (!activityGroup) return
     try {
-      const token = await getToken();
-      const result = await createStudyGroup({ ...form, name: form.name.trim(), description: form.description.trim(), schedule: form.schedule.trim(), time: form.time.trim(), location: form.location.trim(), capacity: Math.max(1, Number(form.capacity) || 15) }, token);
-      setGroups((current) => [result.group, ...current]);
-    } catch (error) { toast.error(error.response?.data?.message || 'Unable to create study group.'); return; }
-    setForm(emptyForm);
-    setShowModal(false);
-    setActiveCategory('All Subjects');
-    setSearch('');
+      setActivityLoading(true); const token = await getToken()
+      const attachment = activityForm.file ? { name: activityForm.file.name, mimeType: activityForm.file.type, dataUrl: await toDataUrl(activityForm.file) } : undefined
+      const data = { type: activityType, title: activityForm.title.trim(), description: activityForm.description.trim(), ...(attachment ? { attachment } : {}), sessionDate: activityForm.sessionDate, startTime: activityForm.startTime, endTime: activityForm.endTime, meetingType: activityForm.meetingType, meetingLocation: activityForm.meetingLocation, participantLimit: activityForm.participantLimit, deadline: activityForm.deadline, assigneeIds: activityForm.assigneeIds || [] }
+      const result = await createStudyGroupActivity(activityGroup.id, data, token); setActivities((current) => [result.activity, ...current]); if (result.activity.type === 'session') setUpcomingSessions((current) => [...current, { ...result.activity, group: activityGroup }].sort((a, b) => new Date(a.sessionDate) - new Date(b.sessionDate))); setActivityForm({ title: '', description: '', sessionDate: '', startTime: '', endTime: '', meetingType: 'Offline', meetingLocation: '', participantLimit: '', deadline: '', assigneeIds: [], file: null }); toast.success('Shared with your group.')
+    } catch (error) { toast.error(error.response?.data?.message || 'Could not post this group activity.') }
+    finally { setActivityLoading(false) }
+  }
 
-    toast.success('Study group created successfully!');
-  };
+  async function updateActivity(group, activity, data) {
+    try { const token = await getToken(); const result = await updateStudyGroupActivity(group.id, activity._id, data, token); setActivities((current) => current.map((item) => item._id === activity._id ? result.activity : item)) }
+    catch (error) { toast.error(error.response?.data?.message || 'Could not update this activity.') }
+  }
 
-  const totalMembers = groups.reduce(
-    (total, group) => total + group.members,
-    0
-  );
+  async function submitGroup(event) {
+    event.preventDefault()
+    if (!form.name.trim() || !form.description.trim() || !form.schedule.trim() || !form.time.trim() || !form.location.trim()) { toast.error('Complete the required group details.'); return }
+    try {
+      setSubmitting(true); const token = await getToken()
+      const subject = form.subject === OTHER_OPTION_VALUE ? form.subjectCustom.trim() : form.subject
+      const category = form.category === OTHER_OPTION_VALUE ? form.categoryCustom.trim() : form.category
+      const level = form.level === OTHER_OPTION_VALUE ? form.levelCustom.trim() : form.level
+      if (!subject || !category || !level) { toast.error('Enter your custom subject, category, and level.'); return }
+      const coverImage = form.coverImage ? { name: form.coverImage.name, mimeType: form.coverImage.type, dataUrl: await toDataUrl(form.coverImage) } : undefined
+      const data = { name: form.name.trim(), description: form.description.trim(), subject, category, schedule: form.schedule.trim(), time: form.time.trim(), location: form.location.trim(), capacity: Math.max(1, Number(form.capacity) || 15), level, course: form.course.trim(), department: form.department.trim(), semester: form.semester.trim(), academicYear: form.academicYear.trim(), topics: form.topicsText.split(',').map((topic) => topic.trim()).filter(Boolean), visibility: form.visibility, requirements: form.requirements.trim(), rules: form.rules.trim(), meetingType: form.meetingType, ...(coverImage ? { coverImage } : {}) }
+      const result = await createStudyGroup(data, token); setGroups((rows) => [result.group, ...rows]); setForm(emptyForm); setShowForm(false); setTab('Created by Me'); toast.success('Study group created.')
+    } catch (error) { toast.error(error.response?.data?.message || 'Unable to create group.') }
+    finally { setSubmitting(false) }
+  }
 
-  return (
-    <div className="space-y-8">
-      {/* Page heading */}
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-        <div>
-          <p className="mb-2 text-sm font-semibold uppercase tracking-wider text-indigo-600">
-            LEARN TOGETHER
-          </p>
+  async function removeMember(group, member) {
+    if (!window.confirm(`Remove ${member.name} from ${group.name}?`)) return
+    try { const token = await getToken(); await removeStudyGroupMember(group.id, member.clerkId, token); const rows = await refresh(); setSelected(rows?.find((item) => item.id === group.id) || null); toast.success(`${member.name} was removed.`) }
+    catch (error) { toast.error(error.response?.data?.message || 'Could not remove member.') }
+  }
 
-          <h1 className="text-3xl font-bold tracking-tight text-slate-900">
-            Study Groups
-          </h1>
+  const stats = [
+    { label: 'Total Study Groups', value: groups.length, icon: BookOpen, tab: 'Discover', color: 'text-indigo-600 bg-indigo-50' },
+    { label: 'Total Members', value: groups.reduce((sum, group) => sum + (group.members ?? group.memberCount ?? 0), 0), icon: Users, tab: 'Discover', color: 'text-violet-600 bg-violet-50' },
+    { label: 'Groups Joined', value: joined.length, icon: CheckCircle2, tab: 'My Groups', color: 'text-emerald-600 bg-emerald-50' },
+    { label: 'Upcoming Sessions', value: sessions.length, icon: CalendarDays, tab: 'Upcoming Sessions', color: 'text-amber-600 bg-amber-50' },
+  ]
+  const tabs = ['Discover', 'My Groups', 'Created by Me', 'Invitations', 'Upcoming Sessions', 'Saved Groups']
+  const clearFilters = () => { setSearch(''); setSubjectFilter('All subjects'); setCategoryFilter('All categories'); setModeFilter('Any mode'); setSort('newest') }
 
-          <p className="mt-2 text-slate-500">
-            Find study partners, share knowledge, and achieve more together.
-          </p>
-        </div>
+  return <main className="space-y-7 pb-8">
+    <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end"><div><p className="mb-2 text-xs font-bold uppercase tracking-[0.2em] text-indigo-600">Learn together</p><h1 className="text-3xl font-bold tracking-tight text-slate-900">Study Groups</h1><p className="mt-2 text-slate-500">Find study partners, share knowledge, and achieve more together.</p></div><button onClick={() => setShowForm(true)} className="inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-5 py-3 text-sm font-bold text-white shadow-lg shadow-indigo-600/20 transition hover:-translate-y-0.5 hover:bg-indigo-700"><Plus size={18} />Create Group</button></header>
 
-        <button
-          type="button"
-          onClick={() => setShowModal(true)}
-          className="inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-5 py-3 font-semibold text-white transition hover:bg-indigo-700"
-        >
-          <Plus size={19} />
-          Create Group
-        </button>
-      </div>
+    <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-indigo-950 via-indigo-800 to-violet-700 p-6 text-white shadow-xl sm:p-9"><span className="absolute -right-12 -top-28 h-80 w-80 rounded-full border border-white/10"/><span className="absolute -right-2 -top-20 h-60 w-60 rounded-full border border-white/10"/><div className="relative flex flex-col justify-between gap-6 md:flex-row md:items-center"><div className="max-w-2xl"><span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-xs font-semibold"><Sparkles size={14}/> Campus learning community</span><h2 className="mt-4 text-2xl font-bold sm:text-3xl">Better Together, Smarter Together.</h2><p className="mt-3 max-w-xl text-sm leading-6 text-indigo-100">Join classmates who share your academic interests, prepare for exams, and collaborate on exciting projects.</p></div><div className="hidden h-24 w-24 shrink-0 place-items-center rounded-3xl border border-white/20 bg-white/10 md:grid"><GraduationCap size={45}/></div></div></section>
 
-      {/* Welcome banner */}
-      <div className="rounded-2xl bg-gradient-to-r from-indigo-600 to-violet-600 p-6 text-white sm:p-8">
-        <div className="flex items-center gap-4">
-          <div className="hidden rounded-2xl bg-white/15 p-4 sm:block">
-            <GraduationCap size={36} />
-          </div>
+    <section className="grid grid-cols-2 gap-3 xl:grid-cols-4">{stats.map(({ label, value, icon: Icon, tab: target, color }) => <button key={label} onClick={() => setTab(target)} className={`rounded-2xl border bg-white p-4 text-left shadow-sm transition hover:-translate-y-0.5 hover:shadow-md sm:p-5 ${tab === target ? 'border-indigo-300 ring-2 ring-indigo-100' : 'border-slate-200'}`}><span className={`grid h-10 w-10 place-items-center rounded-xl ${color}`}><Icon size={20}/></span><span className="mt-3 block text-2xl font-bold text-slate-900">{value}</span><span className="mt-0.5 block text-xs text-slate-500">{label}</span></button>)}</section>
 
-          <div>
-            <h2 className="text-xl font-bold sm:text-2xl">
-              Better together, smarter together.
-            </h2>
+    <nav className="flex gap-2 overflow-x-auto border-b border-slate-200 pb-1">{tabs.map((item) => <button key={item} onClick={() => setTab(item)} className={`shrink-0 rounded-t-lg px-3 py-2.5 text-xs font-semibold transition sm:px-4 sm:text-sm ${tab === item ? 'border-b-2 border-indigo-600 text-indigo-700' : 'text-slate-500 hover:bg-slate-50 hover:text-slate-800'}`}>{item}{item === 'Invitations' && requestGroups.length > 0 && <span className="ml-2 rounded-full bg-rose-100 px-1.5 py-0.5 text-[10px] text-rose-700">{requestGroups.reduce((sum, group) => sum + group.joinRequests.length, 0)}</span>}</button>)}</nav>
 
-            <p className="mt-2 max-w-2xl text-sm leading-6 text-indigo-100">
-              Join classmates who share your academic interests, prepare for
-              exams, and collaborate on exciting projects.
-            </p>
-          </div>
-        </div>
-      </div>
+    <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5"><div className="relative"><Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" size={18}/><input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search groups, topics, subjects, or courses..." className="w-full rounded-xl border border-slate-200 bg-slate-50 py-3 pl-11 pr-4 text-sm outline-none transition focus:border-indigo-400 focus:bg-white focus:ring-2 focus:ring-indigo-100"/></div><div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4"><label className="text-xs font-semibold text-slate-500">Subject<select value={subjectFilter} onChange={(event) => setSubjectFilter(event.target.value)} className="mt-1.5 w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700"><option>All subjects</option>{subjects.map((subject) => <option key={subject}>{subject}</option>)}</select></label><label className="text-xs font-semibold text-slate-500">Category<select value={categoryFilter} onChange={(event) => setCategoryFilter(event.target.value)} className="mt-1.5 w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700"><option>All categories</option>{categories.map((category) => <option key={category}>{category}</option>)}</select></label><label className="text-xs font-semibold text-slate-500">Meeting mode<select value={modeFilter} onChange={(event) => setModeFilter(event.target.value)} className="mt-1.5 w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700"><option>Any mode</option><option>Online</option><option>Offline</option></select></label><label className="text-xs font-semibold text-slate-500">Sort by<select value={sort} onChange={(event) => setSort(event.target.value)} className="mt-1.5 w-full rounded-lg border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-700"><option value="newest">Recently created</option><option value="popular">Most popular</option><option value="members">Most members</option></select></label></div><div className="flex items-center justify-between"><p className="flex items-center gap-1.5 text-xs text-slate-500"><SlidersHorizontal size={14}/>{filtered.length} groups</p><button onClick={clearFilters} className="text-xs font-semibold text-indigo-600 hover:text-indigo-800">Clear filters</button></div></section>
 
-      {/* Statistics */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <div className="rounded-2xl border border-slate-200 bg-white p-5">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm text-slate-500">Study Groups</p>
-              <p className="mt-2 text-3xl font-bold text-slate-900">
-                {groups.length}
-              </p>
-            </div>
+    {tab === 'Invitations' && <section className="space-y-3">{requestGroups.flatMap((group) => group.joinRequests.map((request) => <article key={`${group.id}-${request.userId}`} className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 sm:flex-row sm:items-center"><div className="grid h-11 w-11 place-items-center rounded-xl bg-indigo-50 text-indigo-600"><UserPlus size={20}/></div><div className="min-w-0 flex-1"><p className="font-semibold text-slate-900">{request.name} <span className="font-normal text-slate-500">requested to join</span> {group.name}</p><p className="mt-1 text-xs text-slate-400">{new Date(request.requestedAt).toLocaleDateString()}</p></div><div className="flex gap-2"><button disabled={busyId === request.userId} onClick={() => reviewRequest(group, request, 'Rejected')} className="rounded-lg border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600">Decline</button><button disabled={busyId === request.userId} onClick={() => reviewRequest(group, request, 'Accepted')} className="rounded-lg bg-indigo-600 px-3 py-2 text-xs font-bold text-white">Approve</button></div></article>))}{!requestGroups.length && <EmptyState title="No pending invitations or requests" detail="Private group join requests sent to groups you own will appear here."/>}</section>}
 
-            <div className="rounded-xl bg-indigo-50 p-3 text-indigo-600">
-              <BookOpen size={24} />
-            </div>
-          </div>
-        </div>
+    {tab === 'Upcoming Sessions' && (loading ? <div className="h-40 animate-pulse rounded-2xl bg-slate-100"/> : sessions.length ? <section className="space-y-3">{sessions.map((session) => <article key={session._id} className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:flex-row sm:items-center"><span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-indigo-50 text-indigo-600"><CalendarDays size={22}/></span><div className="min-w-0 flex-1"><h3 className="font-bold text-slate-900">{session.title}</h3><p className="mt-1 text-xs text-slate-500">{session.group.name} · {new Date(session.sessionDate).toLocaleDateString()} · {session.startTime}–{session.endTime}</p><p className="mt-1 truncate text-xs text-slate-400">{session.meetingType}: {session.meetingLocation || 'Location shared in group'}</p></div><button onClick={() => openActivities(session.group, 'session')} className="rounded-lg border border-indigo-200 px-3 py-2 text-xs font-semibold text-indigo-700">Open session</button></article>)}</section> : <EmptyState title="No upcoming sessions listed" detail="Group owners can schedule dated sessions from the Sessions tab inside a group workspace."/>)}
+    {tab !== 'Invitations' && tab !== 'Upcoming Sessions' && (loading ? <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">{Array.from({ length: 8 }, (_, i) => <div key={i} className="h-80 animate-pulse rounded-2xl bg-slate-100"/>)}</div> : filtered.length ? <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">{filtered.map((group) => <GroupCard key={group.id} group={group} busy={busyId === group.id} onJoin={() => changeMembership(group)} onSave={() => toggleSave(group)} onDetails={() => setSelected(group)} onShare={async () => { try { await navigator.clipboard.writeText(`${window.location.origin}/study-groups?group=${group.id}`); toast.success('Group link copied.') } catch { toast.error('Could not copy group link.') } }} />)}</div> : <EmptyState title={tab === 'My Groups' ? 'You have not joined a group yet' : tab === 'Saved Groups' ? 'No saved groups yet' : 'No study groups found'} detail="Adjust the filters or create a study group to get started." action={tab === 'Discover' ? () => setShowForm(true) : undefined}/>)}
 
-        <div className="rounded-2xl border border-slate-200 bg-white p-5">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm text-slate-500">Total Members</p>
-              <p className="mt-2 text-3xl font-bold text-slate-900">
-                {totalMembers}
-              </p>
-            </div>
-
-            <div className="rounded-xl bg-emerald-50 p-3 text-emerald-600">
-              <Users size={24} />
-            </div>
-          </div>
-        </div>
-
-        <div className="rounded-2xl border border-slate-200 bg-white p-5">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-sm text-slate-500">Groups Joined</p>
-              <p className="mt-2 text-3xl font-bold text-slate-900">
-                {groups.filter((group) => group.joined).length}
-              </p>
-            </div>
-
-            <div className="rounded-xl bg-amber-50 p-3 text-amber-600">
-              <CheckCircle size={24} />
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Search */}
-      <div className="relative">
-        <Search
-          size={19}
-          className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400"
-        />
-
-        <input
-          type="text"
-          value={search}
-          onChange={(event) => setSearch(event.target.value)}
-          placeholder="Search groups, subjects, or topics..."
-          className="w-full rounded-xl border border-slate-200 bg-white py-3.5 pl-11 pr-4 text-sm outline-none transition focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"
-        />
-      </div>
-
-      {/* Subject filters */}
-      <div className="flex flex-wrap gap-2">
-        {categories.map((category) => (
-          <button
-            key={category}
-            type="button"
-            onClick={() => setActiveCategory(category)}
-            className={
-              activeCategory === category
-                ? 'rounded-full bg-indigo-600 px-4 py-2 text-sm font-semibold text-white'
-                : 'rounded-full bg-white px-4 py-2 text-sm font-medium text-slate-600 transition hover:bg-indigo-50 hover:text-indigo-700'
-            }
-          >
-            {category}
-          </button>
-        ))}
-      </div>
-
-      {/* Group cards */}
-      <div>
-        <div className="mb-5">
-          <h2 className="text-xl font-bold text-slate-900">
-            Explore Study Groups
-          </h2>
-
-          <p className="mt-1 text-sm text-slate-500">
-            {filteredGroups.length} group
-            {filteredGroups.length === 1 ? '' : 's'} found
-          </p>
-        </div>
-
-        {filteredGroups.length > 0 ? (
-          <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
-            {filteredGroups.map((group) => {
-              const isJoined = group.joined;
-              const isFull = group.members >= group.capacity;
-
-              return (
-                <article
-                  key={group.id}
-                  className="rounded-2xl border border-slate-200 bg-white p-5 transition hover:-translate-y-1 hover:shadow-lg"
-                >
-                  <div className="flex items-start justify-between gap-3">
-                    <div
-                      className={
-                        'flex h-14 w-14 items-center justify-center rounded-2xl text-lg font-bold ' +
-                        group.color
-                      }
-                    >
-                      {group.initials}
-                    </div>
-
-                    <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-600">
-                      {group.level}
-                    </span>
-                  </div>
-
-                  <div className="mt-5">
-                    <span className="rounded-full bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-700">
-                      {group.subject}
-                    </span>
-
-                    <h3 className="mt-3 text-lg font-bold text-slate-900">
-                      {group.name}
-                    </h3>
-
-                    <p className="mt-2 min-h-16 text-sm leading-6 text-slate-500">
-                      {group.description}
-                    </p>
-                  </div>
-
-                  <div className="mt-5 space-y-3 border-t border-slate-100 pt-4">
-                    <div className="flex items-center gap-3 text-sm text-slate-600">
-                      <CalendarDays
-                        size={17}
-                        className="shrink-0 text-indigo-600"
-                      />
-                      {group.schedule}
-                    </div>
-
-                    <div className="flex items-center gap-3 text-sm text-slate-600">
-                      <Clock
-                        size={17}
-                        className="shrink-0 text-indigo-600"
-                      />
-                      {group.time}
-                    </div>
-
-                    <div className="flex items-center gap-3 text-sm text-slate-600">
-                      <MapPin
-                        size={17}
-                        className="shrink-0 text-indigo-600"
-                      />
-                      <span className="truncate">{group.location}</span>
-                    </div>
-
-                    <div className="flex items-center gap-3 text-sm text-slate-600">
-                      <Users
-                        size={17}
-                        className="shrink-0 text-indigo-600"
-                      />
-                      {group.members} / {group.capacity} members
-                    </div>
-                  </div>
-
-                  <div className="mb-4 mt-3 h-2 overflow-hidden rounded-full bg-slate-100">
-                    <div
-                      className="h-full rounded-full bg-indigo-500"
-                      style={{
-                        width:
-                          Math.min(
-                            100,
-                            (group.members / group.capacity) * 100
-                          ) + '%',
-                      }}
-                    />
-                  </div>
-
-                  <button
-                    type="button"
-                    disabled={isFull && !isJoined}
-                    onClick={() => handleJoin(group)}
-                    className={
-                      isJoined
-                        ? 'flex w-full items-center justify-center gap-2 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-semibold text-rose-600 transition hover:bg-rose-100'
-                        : isFull
-                          ? 'flex w-full items-center justify-center gap-2 rounded-xl bg-slate-100 px-4 py-3 text-sm font-semibold text-slate-400'
-                          : 'flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-3 text-sm font-semibold text-white transition hover:bg-indigo-700'
-                    }
-                  >
-                    {isJoined ? (
-                      <>
-                        <CheckCircle size={17} />
-                        Leave Group
-                      </>
-                    ) : isFull ? (
-                      'Group Full'
-                    ) : (
-                      <>
-                        <UserPlus size={17} />
-                        Join Study Group
-                      </>
-                    )}
-                  </button>
-                </article>
-              );
-            })}
-          </div>
-        ) : (
-          <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-12 text-center">
-            <BookOpen
-              size={40}
-              className="mx-auto text-slate-300"
-            />
-
-            <h3 className="mt-4 font-bold text-slate-900">
-              No study groups found
-            </h3>
-
-            <p className="mt-2 text-sm text-slate-500">
-              Try a different search or create a new study group.
-            </p>
-
-            <button
-              type="button"
-              onClick={() => {
-                setSearch('');
-                setActiveCategory('All Subjects');
-              }}
-              className="mt-4 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700"
-            >
-              Clear Filters
-            </button>
-          </div>
-        )}
-      </div>
-
-      {/* Create group modal */}
-      {showModal && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-950/50 p-4"
-          onClick={() => setShowModal(false)}
-        >
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="create-group-title"
-            className="my-auto w-full max-w-xl rounded-2xl bg-white p-6 shadow-2xl"
-            onClick={(event) => event.stopPropagation()}
-          >
-            <div className="mb-6 flex items-center justify-between">
-              <div>
-                <h2
-                  id="create-group-title"
-                  className="text-xl font-bold text-slate-900"
-                >
-                  Create a Study Group
-                </h2>
-
-                <p className="mt-1 text-sm text-slate-500">
-                  Invite classmates to learn together.
-                </p>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setShowModal(false)}
-                aria-label="Close dialog"
-                className="rounded-full p-2 text-slate-500 hover:bg-slate-100"
-              >
-                <X size={20} />
-              </button>
-            </div>
-
-            <form onSubmit={handleCreateGroup} className="space-y-4">
-              <div>
-                <label className="mb-1 block text-sm font-medium text-slate-700">
-                  Group Name *
-                </label>
-
-                <input
-                  required
-                  value={form.name}
-                  onChange={(event) =>
-                    setForm({ ...form, name: event.target.value })
-                  }
-                  placeholder="e.g. Python Programming Group"
-                  className="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"
-                />
-              </div>
-
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <div>
-                  <label className="mb-1 block text-sm font-medium text-slate-700">
-                    Subject
-                  </label>
-
-                  <select
-                    value={form.subject}
-                    onChange={(event) =>
-                      setForm({ ...form, subject: event.target.value })
-                    }
-                    className="w-full rounded-xl border border-slate-200 px-3 py-3 text-sm outline-none focus:border-indigo-400"
-                  >
-                    {categories
-                      .filter((item) => item !== 'All Subjects')
-                      .map((item) => (
-                        <option key={item} value={item}>
-                          {item}
-                        </option>
-                      ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="mb-1 block text-sm font-medium text-slate-700">
-                    Difficulty
-                  </label>
-
-                  <select
-                    value={form.level}
-                    onChange={(event) =>
-                      setForm({ ...form, level: event.target.value })
-                    }
-                    className="w-full rounded-xl border border-slate-200 px-3 py-3 text-sm outline-none focus:border-indigo-400"
-                  >
-                    <option value="Beginner">Beginner</option>
-                    <option value="Intermediate">Intermediate</option>
-                    <option value="Advanced">Advanced</option>
-                    <option value="All Levels">All Levels</option>
-                  </select>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <div>
-                  <label className="mb-1 block text-sm font-medium text-slate-700">
-                    Study Days *
-                  </label>
-
-                  <input
-                    required
-                    value={form.schedule}
-                    onChange={(event) =>
-                      setForm({ ...form, schedule: event.target.value })
-                    }
-                    placeholder="e.g. Monday and Friday"
-                    className="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none focus:border-indigo-400"
-                  />
-                </div>
-
-                <div>
-                  <label className="mb-1 block text-sm font-medium text-slate-700">
-                    Study Time *
-                  </label>
-
-                  <input
-                    required
-                    value={form.time}
-                    onChange={(event) =>
-                      setForm({ ...form, time: event.target.value })
-                    }
-                    placeholder="e.g. 4:00 PM"
-                    className="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none focus:border-indigo-400"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                <div>
-                  <label className="mb-1 block text-sm font-medium text-slate-700">
-                    Location *
-                  </label>
-
-                  <input
-                    required
-                    value={form.location}
-                    onChange={(event) =>
-                      setForm({ ...form, location: event.target.value })
-                    }
-                    placeholder="e.g. Library"
-                    className="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none focus:border-indigo-400"
-                  />
-                </div>
-
-                <div>
-                  <label className="mb-1 block text-sm font-medium text-slate-700">
-                    Maximum Members
-                  </label>
-
-                  <input
-                    type="number"
-                    min="1"
-                    value={form.capacity}
-                    onChange={(event) =>
-                      setForm({ ...form, capacity: event.target.value })
-                    }
-                    className="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none focus:border-indigo-400"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="mb-1 block text-sm font-medium text-slate-700">
-                  Description *
-                </label>
-
-                <textarea
-                  required
-                  rows={3}
-                  value={form.description}
-                  onChange={(event) =>
-                    setForm({ ...form, description: event.target.value })
-                  }
-                  placeholder="What will members learn or practice?"
-                  className="w-full resize-none rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"
-                />
-              </div>
-
-              <div className="flex gap-3 pt-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setShowModal(false);
-                    setForm(emptyForm);
-                  }}
-                  className="flex-1 rounded-xl border border-slate-200 px-4 py-3 text-sm font-semibold text-slate-700 hover:bg-slate-50"
-                >
-                  Cancel
-                </button>
-
-                <button
-                  type="submit"
-                  className="flex-1 rounded-xl bg-indigo-600 px-4 py-3 text-sm font-semibold text-white transition hover:bg-indigo-700"
-                >
-                  Create Group
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-    </div>
-  );
+    {selected && <GroupDetails group={selected} userId={userId} onClose={() => setSelected(null)} onJoin={() => { changeMembership(selected); setSelected(null) }} onRemoveMember={(member) => removeMember(selected, member)} onWorkspace={(type) => { setSelected(null); openActivities(selected, type) }} />}
+    {activityGroup && <GroupWorkspace group={activityGroup} userId={userId} activities={activities} loading={activityLoading} form={activityForm} setForm={setActivityForm} type={activityType} setType={setActivityType} onClose={() => setActivityGroup(null)} onSubmit={submitActivity} onUpdate={updateActivity} />}
+    {showForm && <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-slate-950/60 p-3 backdrop-blur-sm" onMouseDown={(event) => event.target === event.currentTarget && !submitting && setShowForm(false)}><section role="dialog" aria-modal="true" aria-labelledby="group-form-title" className="my-auto max-h-[95vh] w-full max-w-3xl overflow-hidden rounded-3xl bg-white shadow-2xl"><header className="flex items-start justify-between border-b border-slate-100 p-5 sm:p-6"><div><p className="text-[10px] font-bold uppercase tracking-[.18em] text-indigo-600">Build your learning circle</p><h2 id="group-form-title" className="mt-1 text-xl font-bold text-slate-900">Create a Study Group</h2></div><button onClick={() => setShowForm(false)} className="rounded-xl p-2 text-slate-500 hover:bg-slate-100"><X size={18}/></button></header><form onSubmit={submitGroup} className="max-h-[calc(95vh-80px)] space-y-5 overflow-y-auto p-5 sm:p-6"><FormSection title="Basic information"><label className="block text-xs font-semibold text-slate-700">Group name *<input required maxLength={120} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="e.g. DSA problem solving circle" className="form-input mt-1.5"/></label><label className="block text-xs font-semibold text-slate-700">Description *<textarea required maxLength={3000} rows={3} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} placeholder="What will members learn or work on?" className="form-input mt-1.5"/></label><div className="grid gap-3 sm:grid-cols-2"><CustomOptionSelect label="Subject" value={form.subject} customValue={form.subjectCustom} onChange={(subject) => setForm({ ...form, subject })} onCustomChange={(subjectCustom) => setForm({ ...form, subjectCustom })} options={subjects}/><CustomOptionSelect label="Category" value={form.category} customValue={form.categoryCustom} onChange={(category) => setForm({ ...form, category })} onCustomChange={(categoryCustom) => setForm({ ...form, categoryCustom })} options={categories}/></div><div><label className="flex cursor-pointer items-center gap-2 rounded-xl border border-dashed border-indigo-300 bg-indigo-50/50 p-3 text-xs font-semibold text-indigo-700"><ImagePlus size={17}/>Upload cover image (JPEG, PNG, WebP; up to 2 MB)<input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" onChange={(e) => { const file = e.target.files?.[0]; if (!file) return; if (!['image/jpeg','image/png','image/webp'].includes(file.type) || file.size > 2 * 1024 * 1024) { toast.error('Choose a JPEG, PNG, or WebP image up to 2 MB.'); return } setForm({ ...form, coverImage: file }) }}/></label>{preview && <img src={preview} alt="Group cover preview" className="mt-3 h-40 w-full rounded-xl object-cover"/>}</div></FormSection><FormSection title="Academic information"><div className="grid gap-3 sm:grid-cols-2"><TextField label="Course" value={form.course} onChange={(course) => setForm({ ...form, course })}/><TextField label="Branch / Department" value={form.department} onChange={(department) => setForm({ ...form, department })}/><TextField label="Semester" value={form.semester} onChange={(semester) => setForm({ ...form, semester })}/><TextField label="Academic year" value={form.academicYear} onChange={(academicYear) => setForm({ ...form, academicYear })}/></div><TextField label="Topics (comma separated)" value={form.topicsText} onChange={(topicsText) => setForm({ ...form, topicsText })}/></FormSection><FormSection title="Group and meeting settings"><div className="grid gap-3 sm:grid-cols-2"><label className="text-xs font-semibold text-slate-700">Visibility<select value={form.visibility} onChange={(e) => setForm({ ...form, visibility: e.target.value })} className="form-input mt-1.5"><option>Public</option><option>Private</option></select></label><label className="text-xs font-semibold text-slate-700">Meeting mode<select value={form.meetingType} onChange={(e) => setForm({ ...form, meetingType: e.target.value })} className="form-input mt-1.5"><option>Offline</option><option>Online</option></select></label><label className="text-xs font-semibold text-slate-700">Study days *<input required value={form.schedule} onChange={(e) => setForm({ ...form, schedule: e.target.value })} placeholder="Tuesday and Thursday" className="form-input mt-1.5"/></label><label className="text-xs font-semibold text-slate-700">Study time *<input required value={form.time} onChange={(e) => setForm({ ...form, time: e.target.value })} placeholder="4:00 PM" className="form-input mt-1.5"/></label><label className="text-xs font-semibold text-slate-700">Location or meeting link *<input required value={form.location} onChange={(e) => setForm({ ...form, location: e.target.value })} placeholder={form.meetingType === 'Online' ? 'Meeting link' : 'Library, Room 204'} className="form-input mt-1.5"/></label><label className="text-xs font-semibold text-slate-700">Maximum members<input type="number" min="2" max="500" value={form.capacity} onChange={(e) => setForm({ ...form, capacity: e.target.value })} className="form-input mt-1.5"/></label></div><CustomOptionSelect label="Experience level" value={form.level} customValue={form.levelCustom} onChange={(level) => setForm({ ...form, level })} onCustomChange={(levelCustom) => setForm({ ...form, levelCustom })} options={['Beginner','Intermediate','Advanced','All Levels']}/><label className="block text-xs font-semibold text-slate-700">Join requirements<textarea maxLength={1000} rows={2} value={form.requirements} onChange={(e) => setForm({ ...form, requirements: e.target.value })} className="form-input mt-1.5"/></label><label className="block text-xs font-semibold text-slate-700">Group rules<textarea maxLength={1500} rows={2} value={form.rules} onChange={(e) => setForm({ ...form, rules: e.target.value })} className="form-input mt-1.5"/></label></FormSection><div className="flex justify-end gap-2 border-t border-slate-100 pt-4"><button type="button" onClick={() => setShowForm(false)} className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-600">Cancel</button><button disabled={submitting} className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-bold text-white disabled:opacity-60">{submitting && <LoaderCircle size={15} className="animate-spin"/>}{submitting ? 'Creating…' : 'Create group'}</button></div></form></section></div>}
+  </main>
 }
 
-export default StudyGroups;
+function GroupCard({ group, busy, onJoin, onSave, onDetails, onShare }) {
+  const joined = group.joined; const memberCount = group.members ?? group.memberCount ?? 0; const full = memberCount >= group.capacity
+  return <article className="group overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition duration-300 hover:-translate-y-1 hover:border-indigo-200 hover:shadow-xl"><button onClick={onDetails} className="relative block h-44 w-full overflow-hidden text-left"><img src={getCover(group)} alt={`${group.name} cover`} className="h-full w-full object-cover transition duration-500 group-hover:scale-105"/><span className="absolute inset-0 bg-gradient-to-t from-slate-950/65 via-transparent to-slate-950/15"/><span className="absolute left-3 top-3 rounded-full bg-white/95 px-2.5 py-1 text-[10px] font-bold text-indigo-700">{group.category || group.subject}</span><span className="absolute right-3 top-3 rounded-full bg-slate-950/65 px-2.5 py-1 text-[10px] font-semibold text-white">{group.visibility || 'Public'}</span><span className="absolute bottom-3 left-3 inline-flex items-center gap-1.5 text-xs font-semibold text-white">{group.meetingType === 'Online' ? <Wifi size={14}/> : <MapPin size={14}/>} {group.meetingType || 'Offline'}</span></button><div className="flex min-h-[280px] flex-col p-4"><div className="flex items-center justify-between gap-2"><span className="rounded-full bg-violet-50 px-2.5 py-1 text-[10px] font-bold text-violet-700">{group.subject}</span><button onClick={onSave} title={group.saved ? 'Remove saved group' : 'Save group'} className={`rounded-lg p-2 ${group.saved ? 'bg-amber-50 text-amber-600' : 'text-slate-400 hover:bg-amber-50 hover:text-amber-600'}`}><Bookmark size={16} fill={group.saved ? 'currentColor' : 'none'}/></button></div><button onClick={onDetails} className="mt-2 text-left text-lg font-bold leading-snug text-slate-900 hover:text-indigo-700">{group.name}</button><p className="mt-2 line-clamp-2 min-h-10 text-xs leading-5 text-slate-500">{group.description}</p><div className="mt-3 space-y-2 text-xs text-slate-500"><div className="flex items-center gap-2"><CalendarDays size={14} className="text-indigo-500"/>{group.schedule ? `${group.schedule} · ${group.time}` : 'Schedule shared after approval'}</div><div className="flex items-center gap-2"><Users size={14} className="text-indigo-500"/>{memberCount} / {group.capacity} members<span className="ml-auto text-[10px]">{group.ownerName || 'Student-led'}</span></div></div><div className="mt-auto grid grid-cols-[1fr_auto_auto] gap-2 pt-4"><button onClick={onDetails} className="rounded-lg border border-indigo-200 py-2.5 text-xs font-bold text-indigo-700 hover:bg-indigo-50">View details</button><button onClick={onShare} aria-label="Share group" className="rounded-lg border border-slate-200 px-3 text-slate-500 hover:bg-slate-50"><Share2 size={15}/></button><button disabled={busy || (!joined && full)} onClick={onJoin} className={`rounded-lg px-3 text-xs font-bold ${joined ? 'border border-rose-200 text-rose-600 hover:bg-rose-50' : full ? 'bg-slate-100 text-slate-400' : 'bg-indigo-600 text-white hover:bg-indigo-700'}`}>{busy ? <LoaderCircle size={14} className="animate-spin"/> : joined ? 'Leave' : group.joinRequestStatus ? 'Cancel request' : full ? 'Full' : group.visibility === 'Private' ? 'Request' : 'Join'}</button></div></div></article>
+}
 
+function GroupDetails({ group, userId, onClose, onJoin, onRemoveMember, onWorkspace }) {
+  const joined = group.joined; const isOwner = group.ownerClerkId === userId
+  const memberCount = group.members ?? group.memberCount ?? 0
+  return <div className="fixed inset-0 z-40 flex items-center justify-center overflow-y-auto bg-slate-950/60 p-3 backdrop-blur-sm" onMouseDown={(e) => e.target === e.currentTarget && onClose()}><section role="dialog" aria-modal="true" className="my-auto max-h-[94vh] w-full max-w-4xl overflow-y-auto rounded-3xl bg-white shadow-2xl"><div className="relative h-56 sm:h-72"><img src={getCover(group)} alt={`${group.name} cover`} className="h-full w-full object-cover"/><span className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-slate-950/10 to-transparent"/><button onClick={onClose} className="absolute right-4 top-4 rounded-xl bg-white/90 p-2 text-slate-700"><X size={18}/></button><div className="absolute bottom-5 left-5 right-5 text-white"><div className="flex flex-wrap gap-2"><span className="rounded-full bg-white/20 px-3 py-1 text-xs font-semibold">{group.subject}</span><span className="rounded-full bg-white/20 px-3 py-1 text-xs font-semibold">{group.visibility || 'Public'}</span></div><h2 className="mt-3 text-2xl font-bold sm:text-3xl">{group.name}</h2></div></div><div className="grid gap-6 p-5 md:grid-cols-[1fr_280px] sm:p-7"><div className="space-y-5"><section><h3 className="font-bold text-slate-900">About this group</h3><p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-slate-600">{group.description}</p></section>{group.topics?.length > 0 && <section><h3 className="text-sm font-bold text-slate-900">Topics covered</h3><div className="mt-2 flex flex-wrap gap-2">{group.topics.map((topic) => <span key={topic} className="rounded-full bg-indigo-50 px-3 py-1 text-xs text-indigo-700">{topic}</span>)}</div></section>}{group.rules && <section><h3 className="flex items-center gap-2 text-sm font-bold text-slate-900"><ShieldCheck size={15}/>Group rules</h3><p className="mt-2 whitespace-pre-wrap text-sm text-slate-600">{group.rules}</p></section>}<section className="rounded-2xl border border-slate-200 p-4"><div className="flex items-center justify-between"><h3 className="font-bold text-slate-900">Members</h3><span className="text-xs text-slate-500">{memberCount} / {group.capacity}</span></div><div className="mt-3 flex flex-wrap gap-2">{group.joined && <span className="rounded-full bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700">You are a member</span>}{isOwner && <span className="rounded-full bg-indigo-50 px-3 py-1.5 text-xs font-semibold text-indigo-700">Group owner</span>}<span className="rounded-full bg-slate-100 px-3 py-1.5 text-xs text-slate-600">Leader: {group.ownerName || 'Student'}</span></div>{group.memberProfiles?.length > 0 && <div className="mt-4 grid gap-2 sm:grid-cols-2">{group.memberProfiles.map((member) => <div key={member.clerkId} className="flex min-w-0 items-center gap-2 rounded-xl bg-slate-50 px-2.5 py-2">{member.avatar ? <img src={member.avatar} alt="" className="h-7 w-7 rounded-full object-cover"/> : <span className="grid h-7 w-7 place-items-center rounded-full bg-indigo-100 text-[9px] font-bold text-indigo-700">{member.name?.split(/\s+/).map((part) => part[0]).slice(0,2).join('')}</span>}<span className="min-w-0 flex-1 truncate text-xs font-medium text-slate-700">{member.name}</span>{isOwner && member.clerkId !== userId && <button onClick={() => onRemoveMember(member)} title={`Remove ${member.name}`} className="rounded-md px-1.5 py-1 text-[10px] font-semibold text-rose-600 hover:bg-rose-50">Remove</button>}</div>)}</div>}</section></div><aside className="space-y-3"><div className="rounded-2xl bg-slate-50 p-4">{group.schedule && <p className="flex items-center gap-2 text-sm font-semibold text-slate-700"><CalendarDays size={16} className="text-indigo-600"/>{group.schedule}</p>}{group.time && <p className="mt-3 flex items-center gap-2 text-sm text-slate-700"><Clock3 size={16} className="text-indigo-600"/>{group.time}</p>}{group.location && <p className="mt-3 flex items-center gap-2 text-sm text-slate-700">{group.meetingType === 'Online' ? <Wifi size={16} className="text-indigo-600"/> : <MapPin size={16} className="text-indigo-600"/>}{group.location}</p>}<p className="mt-3 flex items-center gap-2 text-sm text-slate-700"><Users size={16} className="text-indigo-600"/>{memberCount} members · {group.level}</p>{group.course && <p className="mt-3 text-xs text-slate-500">{group.course} {group.department && `· ${group.department}`} {group.semester && `· ${group.semester}`}</p>}</div>{!joined && !isOwner && <button onClick={onJoin} disabled={memberCount >= group.capacity || group.joinRequestStatus === 'Pending'} className="w-full rounded-xl bg-indigo-600 py-3 text-sm font-bold text-white disabled:bg-slate-300">{group.joinRequestStatus === 'Pending' ? 'Request pending' : memberCount >= group.capacity ? 'Group full' : group.visibility === 'Private' ? 'Request to join' : 'Join group'}</button>}{joined && <><button onClick={() => onWorkspace('discussion')} className="flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 py-3 text-sm font-bold text-white"><Users size={16}/>Open group workspace</button><Link to={`/messages?to=${encodeURIComponent(group.ownerClerkId)}&name=${encodeURIComponent(group.ownerName || 'Group leader')}`} className="flex items-center justify-center gap-2 rounded-xl border border-indigo-200 py-3 text-sm font-semibold text-indigo-700"><MessageCircle size={16}/>Message group leader</Link></>}<p className="text-center text-[10px] text-slate-400">Created {new Date(group.createdAt).toLocaleDateString()}</p></aside></div></section></div>
+}
+
+function FormSection({ title, children }) { return <section className="space-y-3"><h3 className="flex items-center gap-2 border-b border-slate-100 pb-2 text-sm font-bold text-slate-800"><span className="h-5 w-1 rounded-full bg-indigo-500"/>{title}</h3>{children}</section> }
+function TextField({ label, value, onChange }) { return <label className="block text-xs font-semibold text-slate-700">{label}<input value={value} onChange={(e) => onChange(e.target.value)} className="form-input mt-1.5"/></label> }
+function EmptyState({ title, detail, action }) { return <section className="rounded-2xl border border-dashed border-slate-300 bg-white px-5 py-14 text-center"><span className="mx-auto grid h-14 w-14 place-items-center rounded-2xl bg-indigo-50 text-indigo-500"><BookOpen size={25}/></span><h2 className="mt-4 font-bold text-slate-900">{title}</h2><p className="mx-auto mt-2 max-w-lg text-sm text-slate-500">{detail}</p>{action && <button onClick={action} className="mt-4 rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white">Create a group</button>}</section> }
+
+function GroupWorkspace({ group, userId, activities, loading, form, setForm, type, setType, onClose, onSubmit, onUpdate }) {
+  const owner = group.ownerClerkId === userId
+  const availableTypes = owner ? ['discussion', 'resource', 'session', 'announcement', 'task'] : ['discussion', 'resource']
+  const labels = { discussion: 'Discussions', resource: 'Shared Resources', session: 'Study Sessions', announcement: 'Announcements', task: 'Tasks' }
+  const visible = activities.filter((item) => item.type === type)
+  const uploadTypes = type === 'resource' ? '.pdf,.doc,.docx,.ppt,.pptx,.txt,.csv,.zip,.js,.py,.java,.cpp,image/*' : 'image/*,.pdf'
+  return <div className="fixed inset-0 z-[60] flex items-center justify-center overflow-y-auto bg-slate-950/65 p-2 backdrop-blur-sm sm:p-5"><section role="dialog" aria-modal="true" aria-labelledby="workspace-title" className="my-auto flex max-h-[96vh] w-full max-w-6xl flex-col overflow-hidden rounded-3xl bg-slate-50 shadow-2xl"><header className="flex items-center justify-between gap-4 bg-gradient-to-r from-indigo-950 to-violet-800 p-4 text-white sm:p-6"><div className="min-w-0"><p className="text-[10px] font-bold uppercase tracking-[.18em] text-indigo-200">Group collaboration</p><h2 id="workspace-title" className="mt-1 truncate text-lg font-bold sm:text-2xl">{group.name}</h2></div><button onClick={onClose} aria-label="Close group workspace" className="rounded-xl bg-white/10 p-2"><X size={18}/></button></header><nav className="flex gap-1 overflow-x-auto border-b border-slate-200 bg-white px-3">{['discussion','resource','session','announcement','task'].filter((item) => item === 'discussion' || item === 'resource' || owner).map((item) => <button key={item} onClick={() => setType(item)} className={`shrink-0 border-b-2 px-3 py-3 text-xs font-semibold sm:px-4 sm:text-sm ${item === type ? 'border-indigo-600 text-indigo-700' : 'border-transparent text-slate-500'}`}>{labels[item]}</button>)}</nav><div className="grid min-h-0 flex-1 overflow-y-auto lg:grid-cols-[minmax(0,1fr)_340px]"><section className="space-y-3 p-4 sm:p-6"><div className="flex items-center justify-between"><div><h3 className="font-bold text-slate-900">{labels[type]}</h3><p className="mt-1 text-xs text-slate-500">Shared with members of this group.</p></div><span className="rounded-full bg-indigo-50 px-2.5 py-1 text-[10px] font-bold text-indigo-700">{visible.length} posts</span></div>{loading ? <div className="h-36 animate-pulse rounded-2xl bg-white"/> : visible.length ? visible.map((activity) => <ActivityCard key={activity._id} activity={activity} userId={userId} owner={owner} group={group} onUpdate={onUpdate}/>) : <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center"><BookOpen size={25} className="mx-auto text-indigo-400"/><p className="mt-3 text-sm font-semibold text-slate-800">Nothing here yet</p><p className="mt-1 text-xs text-slate-500">Start the first {type === 'resource' ? 'resource share' : type} for this group.</p></div>}</section><aside className="border-t border-slate-200 bg-white p-4 sm:p-6 lg:border-l lg:border-t-0"><h3 className="font-bold text-slate-900">Share with your group</h3><p className="mt-1 text-xs text-slate-500">Posts and materials are visible to group members.</p><form onSubmit={onSubmit} className="mt-4 space-y-3"><label className="block text-xs font-semibold text-slate-700">Type<select value={type} onChange={(e) => setType(e.target.value)} className="form-input mt-1.5">{availableTypes.map((item) => <option key={item} value={item}>{labels[item]}</option>)}</select></label><label className="block text-xs font-semibold text-slate-700">Title *<input required maxLength={160} value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} className="form-input mt-1.5" placeholder={type === 'session' ? 'Session title' : type === 'task' ? 'Task title' : 'Add a clear title'}/></label><label className="block text-xs font-semibold text-slate-700">Description<textarea maxLength={4000} rows={3} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} className="form-input mt-1.5" placeholder="Details, question, or context"/></label>{type === 'session' && <><label className="block text-xs font-semibold text-slate-700">Date *<input required type="date" min={new Date(Date.now() + 86400000).toISOString().slice(0,10)} value={form.sessionDate} onChange={(e) => setForm({ ...form, sessionDate: e.target.value })} className="form-input mt-1.5"/></label><div className="grid grid-cols-2 gap-2"><label className="text-xs font-semibold text-slate-700">Starts *<input required type="time" value={form.startTime} onChange={(e) => setForm({ ...form, startTime: e.target.value })} className="form-input mt-1.5"/></label><label className="text-xs font-semibold text-slate-700">Ends *<input required type="time" value={form.endTime} onChange={(e) => setForm({ ...form, endTime: e.target.value })} className="form-input mt-1.5"/></label></div><label className="block text-xs font-semibold text-slate-700">Meeting type<select value={form.meetingType} onChange={(e) => setForm({ ...form, meetingType: e.target.value })} className="form-input mt-1.5"><option>Offline</option><option>Online</option></select></label><TextField label="Location or meeting link" value={form.meetingLocation} onChange={(meetingLocation) => setForm({ ...form, meetingLocation })}/><label className="block text-xs font-semibold text-slate-700">Participant limit (optional)<input type="number" min="1" value={form.participantLimit} onChange={(e) => setForm({ ...form, participantLimit: e.target.value })} className="form-input mt-1.5"/></label></>}{type === 'task' && <><label className="block text-xs font-semibold text-slate-700">Deadline<input type="date" value={form.deadline} onChange={(e) => setForm({ ...form, deadline: e.target.value })} className="form-input mt-1.5"/></label><label className="block text-xs font-semibold text-slate-700">Assign members<select multiple value={form.assigneeIds || []} onChange={(e) => setForm({ ...form, assigneeIds: Array.from(e.target.selectedOptions, (option) => option.value) })} className="form-input mt-1.5 min-h-24">{(group.memberProfiles || []).map((member) => <option key={member.clerkId} value={member.clerkId}>{member.name}</option>)}</select></label></>}{['resource','discussion'].includes(type) && <label className="flex cursor-pointer items-center gap-2 rounded-xl border border-dashed border-slate-300 p-3 text-xs font-semibold text-slate-600"><FileText size={16} className="text-indigo-600"/>{form.file ? form.file.name : type === 'resource' ? 'Attach study material (up to 7 MB)' : 'Attach an image or PDF'}<input type="file" accept={uploadTypes} className="sr-only" onChange={(e) => { const file = e.target.files?.[0]; if (file?.size > 8 * 1024 * 1024) { toast.error('Files must be 7 MB or smaller.'); return } setForm({ ...form, file: file || null }) }}/></label>}<button disabled={loading} className="flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 py-3 text-sm font-bold text-white disabled:opacity-60"><Send size={15}/>Share {type === 'resource' ? 'resource' : type}</button></form><div className="mt-5 rounded-xl bg-indigo-50 p-3 text-xs leading-5 text-indigo-800"><ShieldCheck size={14} className="mr-1 inline"/>Group membership is checked by the server before showing or changing this workspace.</div></aside></div></section></div>
+}
+
+function ActivityCard({ activity, userId, owner, group, onUpdate }) {
+  const [comment, setComment] = useState('')
+  const action = (data) => onUpdate(group, activity, data)
+  const isSession = activity.type === 'session'
+  const isPast = isSession && activity.sessionDate && new Date(activity.sessionDate) < new Date()
+  return <article className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm"><div className="flex items-start justify-between gap-3"><div><span className="rounded-full bg-indigo-50 px-2 py-1 text-[9px] font-bold uppercase tracking-wide text-indigo-700">{activity.type}</span><h4 className="mt-2 font-bold text-slate-900">{activity.title}</h4><p className="mt-1 text-[10px] text-slate-400">{activity.creatorName} · {new Date(activity.createdAt).toLocaleString()}</p></div>{activity.type === 'discussion' && owner && <button onClick={() => action({ action: 'pin' })} title="Pin discussion" className={`rounded-lg p-2 ${activity.pinned ? 'bg-amber-50 text-amber-600' : 'text-slate-400 hover:bg-slate-50'}`}><Pin size={15}/></button>}</div>{activity.description && <p className="mt-3 whitespace-pre-wrap text-sm leading-6 text-slate-600">{activity.description}</p>}{activity.attachment?.url && <a href={activity.attachment.url} target="_blank" rel="noreferrer" className="mt-3 flex items-center gap-2 rounded-xl bg-slate-50 p-3 text-xs font-semibold text-indigo-700"><FileText size={17}/><span className="min-w-0 truncate">{activity.attachment.name}</span><span className="ml-auto">Open</span></a>}{isSession && <div className="mt-3 flex flex-wrap items-center gap-2 rounded-xl bg-violet-50 p-3 text-xs text-violet-900"><CalendarDays size={14}/>{new Date(activity.sessionDate).toLocaleDateString()} · {activity.startTime}–{activity.endTime}<span className="ml-auto">{activity.participants?.length || 0}{activity.participantLimit ? ` / ${activity.participantLimit}` : ''} attending</span>{activity.meetingLocation && <span className="w-full">{activity.meetingType}: {activity.meetingLocation}</span>}</div>}{activity.type === 'task' && <div className="mt-3 flex flex-wrap items-center gap-2"><span className="rounded-full bg-amber-50 px-2.5 py-1 text-[10px] font-bold text-amber-700">{activity.taskStatus}</span>{activity.deadline && <span className="text-[10px] text-slate-500">Due {new Date(activity.deadline).toLocaleDateString()}</span>}{(owner || activity.assigneeIds?.includes(userId)) && <select value={activity.taskStatus} onChange={(e) => action({ action: 'task-status', taskStatus: e.target.value })} className="ml-auto rounded-lg border border-slate-200 px-2 py-1 text-[10px]"><option>To Do</option><option>In Progress</option><option>Under Review</option><option>Completed</option></select>}</div>}<div className="mt-3 flex items-center gap-3 border-t border-slate-100 pt-3">{activity.type === 'discussion' && <button onClick={() => action({ action: 'like' })} className={`inline-flex items-center gap-1.5 text-xs ${activity.likes?.includes(userId) ? 'text-indigo-700' : 'text-slate-500'}`}><ThumbsUp size={14}/>{activity.likes?.length || 0} likes</button>}{isSession && !isPast && <button onClick={() => action({ action: 'join-session' })} className="rounded-lg bg-indigo-50 px-3 py-1.5 text-xs font-semibold text-indigo-700">{activity.participants?.includes(userId) ? 'Leave session' : 'Join session'}</button>}{activity.comments?.length > 0 && <span className="text-xs text-slate-400">{activity.comments.length} comments</span>}</div>{activity.comments?.map((item, index) => <p key={`${item.userId}-${item.createdAt}-${index}`} className="mt-2 rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-600"><strong className="text-slate-800">{item.name}: </strong>{item.text}</p>)}{['discussion','announcement'].includes(activity.type) && <form onSubmit={(e) => { e.preventDefault(); if (comment.trim()) { action({ action: 'comment', text: comment.trim() }); setComment('') } }} className="mt-3 flex gap-2"><input value={comment} onChange={(e) => setComment(e.target.value)} maxLength={1000} placeholder="Add a comment…" className="min-w-0 flex-1 rounded-lg border border-slate-200 px-3 py-2 text-xs"/><button className="rounded-lg bg-slate-900 px-3 text-xs font-bold text-white">Reply</button></form>}</article>
+}
+
+export default StudyGroups

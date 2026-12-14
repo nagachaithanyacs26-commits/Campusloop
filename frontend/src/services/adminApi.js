@@ -48,6 +48,9 @@ export const getAdminStudentStats = async () => {
   return response.data
 }
 
+export const getAdminStudentDetails = async (clerkId) => (await api.get(`/admin/students/${encodeURIComponent(clerkId)}`, { withCredentials: true })).data
+export const updateAdminStudent = async (clerkId, updates) => (await api.put(`/admin/students/${encodeURIComponent(clerkId)}`, updates, { withCredentials: true })).data
+
 // ---------------- RESOURCE MANAGEMENT ----------------
 
 export const getAdminResources = async (params = {}) => {
@@ -87,7 +90,7 @@ export const deleteAdminResource = async (id) => {
 }
 
 // Campus operations and approval workflows
-export const getAdminDashboard = async () => (await api.get('/admin/dashboard', { withCredentials: true })).data
+export const getAdminDashboard = async (params = {}) => (await api.get('/admin/dashboard', { params, withCredentials: true })).data
 export const getAdminEvents = async (params = {}) => (await api.get('/admin/events', { params, withCredentials: true })).data
 export const createAdminEvent = async (payload) => (await api.post('/admin/events', payload, { withCredentials: true })).data
 export const reviewAdminEvent = async (id, status, reviewNote = '') => (await api.patch(`/admin/events/${id}/status`, { status, reviewNote }, { withCredentials: true })).data

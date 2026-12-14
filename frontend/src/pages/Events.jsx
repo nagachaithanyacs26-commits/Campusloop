@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useAuth } from '@clerk/react';
+import CustomOptionSelect from '../components/CustomOptionSelect';
+import { resolveCustomOption } from '../utils/customOptions';
 import { getEvents, createEvent, toggleEventRegistration } from '../services/api';
 import {
   Search,
@@ -120,6 +122,7 @@ const emptyForm = {
   description: '',
   organizer: 'Student Community',
   capacity: '50',
+  customCategory: '',
 };
 
 function formatDate(dateString) {
@@ -169,6 +172,7 @@ function Events() {
         );
       });
   }, [events, search, activeCategory]);
+  const eventCategories = useMemo(() => ['All Events', ...new Set([...categories.filter((item) => item !== 'All Events'), ...events.map((item) => item.category).filter(Boolean)])], [events]);
 
   const handleRegister = async (eventItem) => {
     try { const token = await getToken(); const result = await toggleEventRegistration(eventItem.id, token); setEvents((items) => items.map((item) => item.id === eventItem.id ? result.event : item)); toast.success(result.event.registered ? `You registered for ${eventItem.title}!` : 'Registration cancelled.'); } catch (error) { toast.error(error.response?.data?.message || 'Unable to update registration.'); }
@@ -190,7 +194,8 @@ function Events() {
 
     try {
       const token = await getToken();
-      const result = await createEvent({ ...form, title: form.title.trim(), location: form.location.trim(), description: form.description.trim(), capacity: Math.max(1, Number(form.capacity) || 50) }, token);
+      const { customCategory, ...eventForm } = form;
+      const result = await createEvent({ ...eventForm, category: resolveCustomOption(form.category, customCategory), title: form.title.trim(), location: form.location.trim(), description: form.description.trim(), capacity: Math.max(1, Number(form.capacity) || 50) }, token);
       setEvents((current) => [...current, result.event]);
     } catch (error) {
       toast.error(error.response?.data?.message || 'Unable to create event.');
@@ -322,7 +327,7 @@ function Events() {
 
       {/* Categories */}
       <div className="flex flex-wrap gap-2">
-        {categories.map((category) => (
+        {eventCategories.map((category) => (
           <button
             key={category}
             type="button"
@@ -572,21 +577,7 @@ function Events() {
                     Category
                   </label>
 
-                  <select
-                    value={form.category}
-                    onChange={(event) =>
-                      setForm({ ...form, category: event.target.value })
-                    }
-                    className="w-full rounded-xl border border-slate-200 px-3 py-3 text-sm outline-none focus:border-indigo-400"
-                  >
-                    {categories
-                      .filter((item) => item !== 'All Events')
-                      .map((item) => (
-                        <option key={item} value={item}>
-                          {item}
-                        </option>
-                      ))}
-                  </select>
+                  <CustomOptionSelect value={form.category} customValue={form.customCategory} onChange={(value) => setForm({ ...form, category: value })} onCustomChange={(customCategory) => setForm({ ...form, customCategory })} options={categories.filter((item) => item !== "All Events")} />
                 </div>
 
                 <div>

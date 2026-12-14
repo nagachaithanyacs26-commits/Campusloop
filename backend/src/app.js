@@ -16,6 +16,7 @@ import groupRoutes from './routes/groupRoutes.js'
 import messageRoutes from './routes/messageRoutes.js'
 import bookingRoutes from './routes/bookingRoutes.js'
 import lostFoundRoutes from './routes/lostFoundRoutes.js'
+import notificationRoutes from './routes/notificationRoutes.js'
 
 // Admin routes
 import adminAuthRoutes from './routes/adminAuthRoutes.js'
@@ -63,6 +64,7 @@ app.use('/api/groups', groupRoutes)
 app.use('/api/messages', messageRoutes)
 app.use('/api/bookings', bookingRoutes)
 app.use('/api/lost-found', lostFoundRoutes)
+app.use('/api/notifications', notificationRoutes)
 
 // ---------------- ADMIN AUTHENTICATION ----------------
 

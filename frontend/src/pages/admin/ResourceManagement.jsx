@@ -1,10 +1,15 @@
 
-import { useCallback, useEffect, useState } from 'react'
+import { createElement, useCallback, useEffect, useMemo, useState } from 'react'
 import {
   Package,
   Layers,
   CheckCircle2,
   XCircle,
+  Download,
+  LayoutGrid,
+  List,
+  ExternalLink,
+  Tag,
   Search,
   RefreshCw,
   Eye,
@@ -18,6 +23,7 @@ import {
   FileText,
   GraduationCap,
 } from 'lucide-react'
+import toast from 'react-hot-toast'
 
 import {
   getAdminResources,
@@ -26,13 +32,6 @@ import {
   deleteAdminResource,
 } from '../../services/adminApi'
 import useAdminPolling from '../../hooks/useAdminPolling'
-
-const categories = [
-  'Electronics',
-  'Books',
-  'Stationery',
-  'Study Materials',
-]
 
 const initialStats = {
   totalResources: 0,
@@ -69,9 +68,9 @@ const categoryIcon = (category) => {
   }
 }
 
-function StatCard({ title, value, description, icon: Icon }) {
+function StatCard({ title, value, description, icon: Icon, tone }) {
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+    <div className="group rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition duration-200 hover:-translate-y-0.5 hover:border-indigo-200 hover:shadow-md">
       <div className="flex items-start justify-between">
         <div>
           <p className="text-sm font-medium text-slate-500">{title}</p>
@@ -81,7 +80,7 @@ function StatCard({ title, value, description, icon: Icon }) {
           <p className="mt-2 text-xs text-slate-400">{description}</p>
         </div>
 
-        <div className="rounded-lg bg-blue-50 p-3 text-blue-700">
+          <div className={`rounded-xl p-3 transition group-hover:scale-105 ${tone}`}>
           <Icon size={21} />
         </div>
       </div>
@@ -122,7 +121,7 @@ function ResourceDetailsModal({ resource, onClose, onStatusChange }) {
         if (event.target === event.currentTarget) onClose()
       }}
     >
-      <div className="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl bg-white shadow-2xl">
+      <div className="max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-3xl bg-white shadow-2xl">
         <div className="flex items-start justify-between border-b border-slate-200 p-6">
           <div>
             <p className="text-xs font-bold uppercase tracking-[0.15em] text-blue-700">
@@ -142,10 +141,11 @@ function ResourceDetailsModal({ resource, onClose, onStatusChange }) {
           </button>
         </div>
 
-        <div className="space-y-5 p-6">
+        <div className="space-y-5 p-5 sm:p-6">
+          {resource.images?.length > 0 ? <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">{resource.images.map((image) => <a key={image.publicId || image.url} href={image.url} target="_blank" rel="noreferrer" className="group relative block aspect-[4/3] overflow-hidden rounded-2xl bg-slate-100"><img src={image.url} alt={image.name || resource.title} className="h-full w-full object-cover transition duration-300 group-hover:scale-105" /><span className="absolute bottom-2 right-2 rounded-full bg-slate-950/70 p-1.5 text-white"><ExternalLink size={13} /></span></a>)}</div> : <div className="grid aspect-[16/6] place-items-center rounded-2xl bg-gradient-to-br from-indigo-50 via-slate-50 to-violet-100 text-indigo-300">{createElement(Icon, { size: 42 })}</div>}
           <div className="flex items-center gap-3 rounded-xl bg-slate-50 p-4">
             <div className="rounded-lg bg-blue-100 p-3 text-blue-700">
-              <Icon size={25} />
+              {createElement(Icon, { size: 25 })}
             </div>
 
             <div className="min-w-0 flex-1">
@@ -175,6 +175,7 @@ function ResourceDetailsModal({ resource, onClose, onStatusChange }) {
               <p className="mt-1 font-medium text-slate-800">
                 {resource.owner || 'Unknown'}
               </p>
+              <p className="mt-1 text-xs text-slate-500">{resource.department || 'Student'}</p>
             </div>
 
             <div>
@@ -204,6 +205,8 @@ function ResourceDetailsModal({ resource, onClose, onStatusChange }) {
                 {formatDate(resource.createdAt)}
               </p>
             </div>
+            {resource.location && <div><p className="text-xs text-slate-400">Location</p><p className="mt-1 font-medium text-slate-800">{resource.location}</p></div>}
+            {resource.price != null && <div><p className="text-xs text-slate-400">Price</p><p className="mt-1 font-medium text-slate-800">{resource.price}</p></div>}
 
             <div>
               <p className="text-xs text-slate-400">Resource ID</p>
@@ -212,6 +215,8 @@ function ResourceDetailsModal({ resource, onClose, onStatusChange }) {
               </p>
             </div>
           </div>
+
+          {resource.images?.length > 0 && <div><p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-400">Uploaded images</p><div className="space-y-2">{resource.images.map((image) => <a key={image.publicId || image.url} href={image.url} target="_blank" rel="noreferrer" className="flex items-center justify-between gap-3 rounded-xl border border-slate-100 px-3 py-2.5 text-sm text-indigo-700 hover:bg-indigo-50"><span className="truncate">{image.name || 'Open uploaded image'}</span><ExternalLink size={15} /></a>)}</div></div>}
 
           <div className="flex flex-wrap justify-end gap-3 border-t border-slate-100 pt-5">
             <button
@@ -255,6 +260,8 @@ export default function ResourceManagement() {
   const [category, setCategory] = useState('')
   const [type, setType] = useState('')
   const [status, setStatus] = useState('')
+  const [pageSize, setPageSize] = useState(10)
+  const [viewMode, setViewMode] = useState('table')
 
   const [loading, setLoading] = useState(true)
   const [statsLoading, setStatsLoading] = useState(true)
@@ -262,6 +269,7 @@ export default function ResourceManagement() {
   const [actionError, setActionError] = useState('')
   const [busyId, setBusyId] = useState('')
   const [selectedResource, setSelectedResource] = useState(null)
+  const categoryOptions = useMemo(() => [...new Set(resources.map((resource) => resource.category).filter(Boolean))].sort(), [resources])
 
   const loadStats = useCallback(async () => {
     setStatsLoading(true)
@@ -287,7 +295,7 @@ export default function ResourceManagement() {
         type,
         status,
         page,
-        limit: 10,
+        limit: pageSize,
       })
 
       setResources(result.resources || [])
@@ -305,7 +313,7 @@ export default function ResourceManagement() {
     } finally {
       setLoading(false)
     }
-  }, [search, category, type, status])
+  }, [search, category, type, status, pageSize])
 
   useEffect(() => {
     loadStats()
@@ -333,6 +341,7 @@ export default function ResourceManagement() {
 
     try {
       await updateAdminResourceStatus(resource._id, nextStatus)
+      toast.success(`Resource marked ${nextStatus.toLowerCase()}.`)
 
       if (selectedResource?._id === resource._id) {
         setSelectedResource({ ...resource, status: nextStatus })
@@ -361,6 +370,7 @@ export default function ResourceManagement() {
 
     try {
       await deleteAdminResource(resource._id)
+      toast.success('Resource deleted.')
 
       if (selectedResource?._id === resource._id) {
         setSelectedResource(null)
@@ -389,34 +399,42 @@ export default function ResourceManagement() {
     setStatus('')
   }
 
+  const exportResources = async () => {
+    try {
+      const first = await getAdminResources({ search, category, type, status, page: 1, limit: 100 })
+      const pages = first.pagination?.totalPages || 1
+      const remaining = pages > 1 ? await Promise.all(Array.from({ length: pages - 1 }, (_, index) => getAdminResources({ search, category, type, status, page: index + 2, limit: 100 }))) : []
+      const rows = [first, ...remaining].flatMap((result) => result.resources || [])
+      const quote = (value) => `"${String(value ?? '').replaceAll('"', '""')}"`
+      const content = [['Title', 'Owner', 'Department', 'Category', 'Type', 'Status', 'Condition', 'Date added'], ...rows.map((item) => [item.title, item.owner, item.department, item.category, item.type, item.status, item.condition, item.createdAt])].map((row) => row.map(quote).join(',')).join('\r\n')
+      const url = URL.createObjectURL(new Blob([content], { type: 'text/csv;charset=utf-8' }))
+      const link = document.createElement('a'); link.href = url; link.download = 'campusloop-resources.csv'; link.click(); URL.revokeObjectURL(url)
+      toast.success(`Exported ${rows.length} resource record(s).`)
+    } catch (err) { toast.error(getErrorMessage(err)) }
+  }
+
   return (
     <div className="space-y-6">
       {/* Page heading */}
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+      <div className="relative isolate overflow-hidden rounded-3xl bg-gradient-to-br from-[#122443] via-[#244f91] to-[#5546a7] p-6 text-white shadow-lg sm:p-8">
+        <div className="pointer-events-none absolute -right-16 -top-24 -z-10 h-72 w-72 rounded-full bg-violet-300/20 blur-3xl" />
+        <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
         <div>
-          <div className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-blue-700">
-            <span>Administration</span>
-            <span className="text-slate-300">/</span>
-            <span>Resources</span>
+          <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[.16em] text-blue-100">
+            <Package size={13} /> Campus resource operations
           </div>
 
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+          <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">
             Resource Management
           </h1>
 
-          <p className="mt-1 text-sm text-slate-500">
-            Monitor and manage resources shared across CampusLoop.
+          <p className="mt-2 max-w-xl text-sm leading-6 text-blue-50/90">
+            Keep shared campus resources organized, available, and easy for students to discover.
           </p>
         </div>
 
-        <button
-          onClick={refreshAll}
-          disabled={loading || statsLoading}
-          className="inline-flex items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50 disabled:opacity-60"
-        >
-          <RefreshCw size={16} className={loading ? 'animate-spin' : ''} />
-          Refresh records
-        </button>
+        <div className="flex flex-wrap gap-2"><button onClick={exportResources} disabled={loading || !pagination.totalResources} className="inline-flex items-center justify-center gap-2 rounded-xl border border-white/25 bg-white/10 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-white/20 disabled:opacity-50"><Download size={15} />Export CSV</button><button onClick={refreshAll} disabled={loading || statsLoading} className="inline-flex items-center justify-center gap-2 rounded-xl bg-white px-4 py-2.5 text-sm font-semibold text-indigo-800 shadow-sm transition hover:bg-blue-50 disabled:opacity-60"><RefreshCw size={15} className={loading || statsLoading ? 'animate-spin' : ''} />Refresh records</button></div>
+        </div>
       </div>
 
       {/* Statistics */}
@@ -426,6 +444,7 @@ export default function ResourceManagement() {
           value={statsLoading ? '—' : stats.totalResources}
           description="Resources registered on CampusLoop"
           icon={Package}
+          tone="bg-blue-50 text-blue-700"
         />
 
         <StatCard
@@ -433,6 +452,7 @@ export default function ResourceManagement() {
           value={statsLoading ? '—' : stats.availableResources}
           description="Currently available resources"
           icon={CheckCircle2}
+          tone="bg-emerald-50 text-emerald-700"
         />
 
         <StatCard
@@ -440,6 +460,7 @@ export default function ResourceManagement() {
           value={statsLoading ? '—' : stats.unavailableResources}
           description="Resources not currently available"
           icon={XCircle}
+          tone="bg-amber-50 text-amber-700"
         />
 
         <StatCard
@@ -447,6 +468,7 @@ export default function ResourceManagement() {
           value={statsLoading ? '—' : stats.categories}
           description="Resource categories represented"
           icon={Layers}
+          tone="bg-violet-50 text-violet-700"
         />
       </div>
 
@@ -472,7 +494,7 @@ export default function ResourceManagement() {
           </div>
 
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-            <div className="relative">
+              <div className="relative">
               <Search
                 size={17}
                 className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
@@ -480,7 +502,7 @@ export default function ResourceManagement() {
               <input
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
-                placeholder="Search title or owner..."
+                placeholder="Search title, owner, department..."
                 className="w-full rounded-lg border border-slate-300 py-2.5 pl-10 pr-3 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100"
               />
             </div>
@@ -491,7 +513,7 @@ export default function ResourceManagement() {
               className="rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-700 outline-none focus:border-blue-500"
             >
               <option value="">All categories</option>
-              {categories.map((item) => (
+              {categoryOptions.map((item) => (
                 <option key={item} value={item}>{item}</option>
               ))}
             </select>
@@ -502,8 +524,7 @@ export default function ResourceManagement() {
               className="rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-700 outline-none focus:border-blue-500"
             >
               <option value="">All types</option>
-              <option value="Borrow">Borrow</option>
-              <option value="Share">Share</option>
+              {['Borrow', 'Share', 'Free', 'For Sale', 'For Borrowing', 'For Exchange'].map((item) => <option key={item} value={item}>{item}</option>)}
             </select>
 
             <select
@@ -517,19 +538,17 @@ export default function ResourceManagement() {
             </select>
           </div>
 
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-            <p className="text-xs text-slate-500">
-              {pagination.totalResources} resource record(s) found
-            </p>
+          <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-wrap items-center gap-3"><p className="text-xs text-slate-500"><b className="text-slate-800">{pagination.totalResources}</b> resource record(s) found</p><label className="flex items-center gap-2 text-xs text-slate-500">Rows<select value={pageSize} onChange={(event) => setPageSize(Number(event.target.value))} className="rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs text-slate-700"><option value={10}>10</option><option value={20}>20</option><option value={50}>50</option></select></label></div>
 
-            {(search || category || type || status) && (
+            <div className="flex items-center justify-between gap-3">{(search || category || type || status) && (
               <button
                 onClick={clearFilters}
                 className="text-xs font-semibold text-blue-700 hover:text-blue-900"
               >
                 Clear filters
               </button>
-            )}
+            )}<div className="flex rounded-lg border border-slate-200 bg-white p-1"><button type="button" onClick={() => setViewMode('table')} aria-label="Table view" aria-pressed={viewMode === 'table'} className={`rounded-md p-1.5 ${viewMode === 'table' ? 'bg-indigo-50 text-indigo-700' : 'text-slate-400'}`}><List size={16} /></button><button type="button" onClick={() => setViewMode('grid')} aria-label="Card view" aria-pressed={viewMode === 'grid'} className={`rounded-md p-1.5 ${viewMode === 'grid' ? 'bg-indigo-50 text-indigo-700' : 'text-slate-400'}`}><LayoutGrid size={16} /></button></div></div>
           </div>
         </div>
 
@@ -550,8 +569,8 @@ export default function ResourceManagement() {
           </div>
         )}
 
-        {/* Table */}
-        <div className="overflow-x-auto">
+        {/* Directory views */}
+        {viewMode === 'grid' ? <div className="grid gap-4 p-4 sm:grid-cols-2 xl:grid-cols-3">{loading ? Array.from({ length: 6 }, (_, index) => <div key={index} className="h-72 animate-pulse rounded-2xl bg-slate-100" />) : resources.map((resource) => { const Icon = categoryIcon(resource.category); return <article key={resource._id} className="group overflow-hidden rounded-2xl border border-slate-200 bg-white transition hover:-translate-y-0.5 hover:border-indigo-200 hover:shadow-lg"><button type="button" onClick={() => setSelectedResource(resource)} className="relative block aspect-[16/9] w-full overflow-hidden bg-gradient-to-br from-indigo-50 to-violet-100 text-indigo-300">{resource.images?.[0]?.url ? <img src={resource.images[0].url} alt={resource.title} className="h-full w-full object-cover transition duration-300 group-hover:scale-105" /> : <span className="grid h-full place-items-center">{createElement(Icon, { size: 38 })}</span>}<span className="absolute right-3 top-3"><StatusBadge status={resource.status} /></span></button><div className="p-4"><div className="flex items-start justify-between gap-3"><div className="min-w-0"><h3 className="truncate font-bold text-slate-900">{resource.title}</h3><p className="mt-1 truncate text-xs text-slate-500">{resource.owner || 'Unknown'} · {resource.department || 'Student'}</p></div><span className="rounded-lg bg-slate-50 p-2 text-slate-500"><Tag size={15} /></span></div><div className="mt-3 flex flex-wrap gap-2"><span className="rounded-full bg-indigo-50 px-2.5 py-1 text-[10px] font-semibold text-indigo-700">{resource.category}</span><span className="rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-semibold text-slate-600">{resource.type}</span></div><div className="mt-4 flex items-center justify-between border-t border-slate-100 pt-3"><span className="text-[10px] text-slate-400">Added {formatDate(resource.createdAt)}</span><div className="flex gap-1"><button onClick={() => setSelectedResource(resource)} title="View details" className="rounded-lg p-2 text-slate-500 hover:bg-indigo-50 hover:text-indigo-700"><Eye size={16} /></button><button onClick={() => handleStatusChange(resource, resource.status === 'Available' ? 'Unavailable' : 'Available')} disabled={busyId === resource._id} title="Change availability" className="rounded-lg p-2 text-slate-500 hover:bg-amber-50 hover:text-amber-700 disabled:opacity-50">{resource.status === 'Available' ? <XCircle size={16} /> : <CheckCircle2 size={16} />}</button><button onClick={() => handleDelete(resource)} disabled={busyId === resource._id} title="Delete resource" className="rounded-lg p-2 text-slate-500 hover:bg-rose-50 hover:text-rose-700 disabled:opacity-50"><Trash2 size={16} /></button></div></div></div></article> })}{!loading && !error && !resources.length && <div className="py-14 text-center sm:col-span-2 xl:col-span-3"><Package size={32} className="mx-auto text-slate-300" /><p className="mt-3 font-semibold text-slate-700">No resources found</p><p className="mt-1 text-sm text-slate-500">Try adjusting the search or filters.</p></div>}</div> : <div className="overflow-x-auto">
           <table className="w-full min-w-[850px] text-left">
             <thead className="bg-slate-50">
               <tr className="border-y border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
@@ -601,9 +620,7 @@ export default function ResourceManagement() {
                     <tr key={resource._id} className="hover:bg-slate-50/70">
                       <td className="px-5 py-4">
                         <div className="flex items-center gap-3">
-                          <div className="rounded-lg bg-blue-50 p-2.5 text-blue-700">
-                            <Icon size={19} />
-                          </div>
+                          <div className="h-12 w-16 shrink-0 overflow-hidden rounded-xl bg-gradient-to-br from-indigo-50 to-violet-100 text-indigo-500">{resource.images?.[0]?.url ? <img src={resource.images[0].url} alt="" className="h-full w-full object-cover" /> : <span className="grid h-full place-items-center">{createElement(Icon, { size: 19 })}</span>}</div>
                           <div className="max-w-[220px]">
                             <p className="truncate text-sm font-semibold text-slate-900">
                               {resource.title}
@@ -686,7 +703,7 @@ export default function ResourceManagement() {
               )}
             </tbody>
           </table>
-        </div>
+        </div>}
 
         {/* Pagination */}
         <div className="flex flex-col justify-between gap-3 border-t border-slate-200 bg-white px-5 py-4 sm:flex-row sm:items-center">

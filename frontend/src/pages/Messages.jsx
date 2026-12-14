@@ -1,5 +1,6 @@
-
+﻿
 import { useState, useRef, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '@clerk/react';
 import { getConversations, getConversationMessages, sendDirectMessage } from '../services/api';
 import toast from 'react-hot-toast';
@@ -17,120 +18,9 @@ import {
   Users,
 } from 'lucide-react';
 
-const initialConversations = [
-  {
-    id: 1,
-    name: 'Priya Sharma',
-    initials: 'PS',
-    color: 'bg-pink-100 text-pink-700',
-    course: 'Computer Science',
-    online: true,
-    unread: 2,
-    messages: [
-      {
-        id: 1,
-        text: 'Hey! Are you preparing for the upcoming exams?',
-        time: '09:30 AM',
-        sender: 'them',
-      },
-      {
-        id: 2,
-        text: 'Yes! I have started revising Data Structures.',
-        time: '09:32 AM',
-        sender: 'me',
-      },
-      {
-        id: 3,
-        text: 'That is great! Would you like to study together?',
-        time: '09:35 AM',
-        sender: 'them',
-      },
-    ],
-  },
-  {
-    id: 2,
-    name: 'Rahul Verma',
-    initials: 'RV',
-    color: 'bg-blue-100 text-blue-700',
-    course: 'Information Technology',
-    online: true,
-    unread: 0,
-    messages: [
-      {
-        id: 1,
-        text: 'Did you check the new study group?',
-        time: '10:15 AM',
-        sender: 'them',
-      },
-      {
-        id: 2,
-        text: 'Not yet. I will check it today!',
-        time: '10:18 AM',
-        sender: 'me',
-      },
-    ],
-  },
-  {
-    id: 3,
-    name: 'Ananya Reddy',
-    initials: 'AR',
-    color: 'bg-purple-100 text-purple-700',
-    course: 'Electronics Engineering',
-    online: false,
-    unread: 0,
-    messages: [
-      {
-        id: 1,
-        text: 'I shared my lecture notes on CampusLoop.',
-        time: 'Yesterday',
-        sender: 'them',
-      },
-      {
-        id: 2,
-        text: 'Thank you! Those notes will be really helpful.',
-        time: 'Yesterday',
-        sender: 'me',
-      },
-    ],
-  },
-  {
-    id: 4,
-    name: 'Karthik Kumar',
-    initials: 'KK',
-    color: 'bg-amber-100 text-amber-700',
-    course: 'Mechanical Engineering',
-    online: false,
-    unread: 1,
-    messages: [
-      {
-        id: 1,
-        text: 'Are you attending the campus event tomorrow?',
-        time: 'Yesterday',
-        sender: 'them',
-      },
-    ],
-  },
-  {
-    id: 5,
-    name: 'Campus Study Group',
-    initials: 'CS',
-    color: 'bg-emerald-100 text-emerald-700',
-    course: 'Group conversation',
-    online: true,
-    unread: 0,
-    messages: [
-      {
-        id: 1,
-        text: 'Welcome everyone! Let us share our study resources here.',
-        time: 'Yesterday',
-        sender: 'them',
-      },
-    ],
-  },
-];
-
 function Messages() {
   const { getToken } = useAuth();
+  const [searchParams] = useSearchParams();
   const [conversations, setConversations] = useState([]);
   const [selectedId, setSelectedId] = useState(null);
   const [searchTerm, setSearchTerm] = useState('');
@@ -140,7 +30,29 @@ function Messages() {
   const messagesEndRef = useRef(null);
   const inputRef = useRef(null);
 
-  useEffect(() => { getToken().then(getConversations).then((result) => setConversations((result.conversations || []).map((item) => ({ ...item, online: false, color: 'bg-indigo-100 text-indigo-700', messages: [] })))).catch((error) => toast.error(error.response?.data?.message || 'Unable to load conversations.')); }, [getToken]);
+  useEffect(() => {
+    let active = true;
+    async function loadConversations() {
+      try {
+        const token = await getToken();
+        const result = await getConversations(token);
+        if (!active) return;
+        const rows = (result.conversations || []).map((item) => ({ ...item, online: false, color: 'bg-indigo-100 text-indigo-700', messages: [] }));
+        const recipientId = searchParams.get('to');
+        if (recipientId) {
+          const name = searchParams.get('name') || 'Campus Member';
+          if (!rows.some((item) => item.id === recipientId)) rows.unshift({ id: recipientId, name, initials: name.split(/\s+/).map((part) => part[0]).slice(0, 2).join('').toUpperCase(), color: 'bg-indigo-100 text-indigo-700', course: 'Campus Member', online: false, unread: 0, messages: [] });
+          setConversations(rows);
+          setSelectedId(recipientId);
+          setShowConversations(false);
+          const conversation = await getConversationMessages(recipientId, token);
+          if (active) setConversations((items) => items.map((item) => item.id === recipientId ? { ...item, messages: conversation.messages || [] } : item));
+        } else setConversations(rows);
+      } catch (error) { if (active) toast.error(error.response?.data?.message || 'Unable to load conversations.'); }
+    }
+    loadConversations();
+    return () => { active = false; };
+  }, [getToken, searchParams]);
 
   const selectedConversation = conversations.find(
     (conversation) => conversation.id === selectedId
@@ -538,7 +450,7 @@ function Messages() {
                     title="Emoji picker (coming soon)"
                     className="hidden rounded-xl p-2 text-slate-400 transition hover:bg-white hover:text-indigo-600 sm:block"
                     onClick={() =>
-                      setMessageText((previous) => previous + ' 😊')
+                      setMessageText((previous) => previous + ' ðŸ˜Š')
                     }
                   >
                     <Smile size={19} />
@@ -555,7 +467,7 @@ function Messages() {
                 </div>
 
                 <p className="mt-2 text-center text-[10px] text-slate-400">
-                  CampusLoop messaging · Frontend demo
+                  CampusLoop messaging Â· Frontend demo
                 </p>
               </form>
             </>
