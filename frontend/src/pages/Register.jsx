@@ -1,4 +1,5 @@
 import { SignUp } from '@clerk/react'
+import { Link } from 'react-router-dom'
 import AuthExperience from '../components/auth/AuthExperience'
 
 function Register() {
@@ -6,6 +7,7 @@ function Register() {
     <SignUp
       routing="hash"
       signInUrl="/login"
+      forceRedirectUrl="/"
       fallbackRedirectUrl="/"
       appearance={{
         variables: { colorPrimary: '#4f46e5', colorBackground: 'transparent', colorText: '#ffffff', colorTextSecondary: '#a1a1aa', borderRadius: '0.75rem', fontFamily: 'inherit' },
@@ -18,6 +20,9 @@ function Register() {
         },
       }}
     />
+    <p className="mt-4 text-center text-sm text-white/70">
+      Already registered? <Link to="/login" className="font-semibold text-indigo-300 hover:text-white">Log in</Link>
+    </p>
   </AuthExperience>
 }
 

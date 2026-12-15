@@ -133,7 +133,7 @@ function App() {
       </Route>
 
       {/* Unknown routes */}
-      <Route path="*" element={<Navigate to="/" replace />} />
+      <Route path="*" element={<Navigate to="/register" replace />} />
     </Routes>
   )
 }
