@@ -91,7 +91,7 @@ app.use('/api/admin', adminOperationsRoutes)
 // Clerk redirects to URLs such as /login/#/sso-callback after OAuth; the hash
 // is browser-only, but the server still must return index.html for /login.
 if (process.env.NODE_ENV === 'production') {
-  app.get('*path', (req, res, next) => {
+  app.get('/*path', (req, res, next) => {
     if (req.path.startsWith('/api/')) return next()
     res.sendFile(path.join(frontendDist, 'index.html'))
   })
