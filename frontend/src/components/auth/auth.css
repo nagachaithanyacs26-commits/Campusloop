@@ -38,6 +38,22 @@
 .register-clerk-identityPreviewEditButton { color: #a5b4fc !important; }
 .register-clerk-dividerLine { background: rgba(255,255,255,.13) !important; }
 
+.simple-register-root { width: 100%; }
+.simple-register-card-box,
+.simple-register-card { width: 100%; border: 0 !important; background: transparent !important; box-shadow: none !important; }
+.simple-register-label,
+.simple-register-divider { color: #475569 !important; }
+.simple-register-input { color: #172033 !important; background: #fff !important; border-color: #cbd5e1 !important; }
+.simple-register-input:focus { border-color: #6366f1 !important; box-shadow: 0 0 0 3px rgba(99,102,241,.15) !important; }
+.simple-register-social { color: #334155 !important; background: #fff !important; border-color: #cbd5e1 !important; }
+.simple-register-social:hover { background: #f8fafc !important; }
+.simple-register-primary { background: #4f46e5 !important; box-shadow: none !important; }
+.simple-register-primary:hover { background: #4338ca !important; }
+.simple-register-divider-line { background: #e2e8f0 !important; }
+.simple-register-footer,
+.simple-register-footer > div { background: transparent !important; }
+.simple-register-footer-link { color: #4f46e5 !important; }
+
 @media (max-width: 1023px) {
   .auth-intro { text-align: center; }
   .auth-intro > p, .auth-intro > div:last-child { justify-content: center; margin-left: auto; margin-right: auto; }
