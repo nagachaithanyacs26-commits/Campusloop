@@ -36,6 +36,13 @@ export const ADMIN_NAVIGATION = [
     icon: BookOpen,
   },
   {
+    path: '/admin/academic-resources',
+    route: 'academic-resources',
+    title: 'Academic Resources',
+    description: 'Manage the academic library and student materials.',
+    icon: BookOpen,
+  },
+  {
     path: '/admin/events',
     route: 'events',
     title: 'Event Management',

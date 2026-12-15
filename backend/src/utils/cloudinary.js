@@ -38,9 +38,18 @@ async function cloudinaryRequest(url, body) {
 export async function uploadCampusAttachment({ dataUrl, name, mimeType }) {
   const { cloudName, apiKey, apiSecret, folder } = cloudinaryConfig()
   const timestamp = Math.floor(Date.now() / 1000)
-  const signedParams = { folder, timestamp }
+  const presentationExtension = mimeType === 'application/vnd.ms-powerpoint'
+    ? 'ppt'
+    : mimeType === 'application/vnd.openxmlformats-officedocument.presentationml.presentation'
+      ? 'pptx'
+      : null
+  const resourceType = presentationExtension ? 'raw' : 'auto'
+  const publicId = presentationExtension
+    ? `presentation-${timestamp}-${Math.random().toString(36).slice(2, 10)}.${presentationExtension}`
+    : undefined
+  const signedParams = { folder, timestamp, ...(publicId ? { public_id: publicId } : {}) }
   const result = await cloudinaryRequest(
-    `https://api.cloudinary.com/v1_1/${encodeURIComponent(cloudName)}/auto/upload`,
+    `https://api.cloudinary.com/v1_1/${encodeURIComponent(cloudName)}/${resourceType}/upload`,
     {
       ...signedParams,
       api_key: apiKey,

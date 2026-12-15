@@ -81,6 +81,7 @@ export default function Events() {
       setLoadError('')
       const result = await getEvents(token)
       setEvents(Array.isArray(result.events) ? result.events : [])
+      setCreatedEvents(Array.isArray(result.myEvents) ? result.myEvents : [])
     } catch (error) {
       setLoadError(errorMessage(error, 'Unable to load events.'))
       if (!quiet) toast.error(errorMessage(error, 'Unable to load events.'))

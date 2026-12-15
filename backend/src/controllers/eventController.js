@@ -6,6 +6,10 @@ const shape = (event, userId) => ({ ...event.toObject(), id: event._id.toString(
 export const listEvents = async (req, res, next) => {
   try {
     const events = await Event.find({ $or: [{ status: 'Approved' }, { status: { $exists: false } }] }).sort({ date: 1, time: 1, createdAt: -1 })
+    const userId = req.auth?.userId
+    const myEvents = userId
+      ? await Event.find({ ownerClerkId: userId }).sort({ createdAt: -1 })
+      : []
     const uniqueEvents = []
     const seen = new Set()
     for (const event of events) {
@@ -14,7 +18,7 @@ export const listEvents = async (req, res, next) => {
       seen.add(key)
       uniqueEvents.push(shape(event, req.auth?.userId))
     }
-    res.json({ success: true, events: uniqueEvents })
+    res.json({ success: true, events: uniqueEvents, myEvents: myEvents.map((event) => shape(event, userId)) })
   } catch (error) { next(error) }
 }
 

@@ -54,9 +54,11 @@ function LoadingCard() {
 function PostAttachments({ attachments = [] }) {
   if (!attachments.length) return null
   const images = attachments.filter((item) => item.mimeType?.startsWith('image/'))
-  const documents = attachments.filter((item) => !item.mimeType?.startsWith('image/'))
+  const presentations = attachments.filter((item) => ['application/vnd.ms-powerpoint', 'application/vnd.openxmlformats-officedocument.presentationml.presentation'].includes(item.mimeType))
+  const documents = attachments.filter((item) => !item.mimeType?.startsWith('image/') && !presentations.includes(item))
   return <div className="mt-4 space-y-3">
     {images.length > 0 && <div className={`grid gap-2 ${images.length > 1 ? 'grid-cols-2' : 'grid-cols-1'}`}>{images.map((item) => <a key={item._id || item.publicId || item.url} href={item.url} target="_blank" rel="noreferrer" aria-label={`Open image ${item.name}`} className="overflow-hidden rounded-xl bg-slate-100"><img src={item.url} alt={item.name} loading="lazy" className="max-h-[420px] w-full object-cover transition hover:scale-[1.01]" /></a>)}</div>}
+    {presentations.map((item) => <section key={item._id || item.publicId || item.url} className="overflow-hidden rounded-xl border border-slate-200 bg-slate-50"><div className="flex items-center gap-3 border-b border-slate-200 bg-white px-3 py-2.5"><FileText size={18} className="shrink-0 text-indigo-600" /><span className="min-w-0 flex-1 truncate text-xs font-semibold text-slate-700">{item.name}</span><a href={item.url} download={item.name} target="_blank" rel="noreferrer" className="shrink-0 rounded-lg bg-indigo-600 px-3 py-1.5 text-[11px] font-semibold text-white hover:bg-indigo-700">Download</a></div><iframe title={`Preview ${item.name}`} src={`https://view.officeapps.live.com/op/embed.aspx?src=${encodeURIComponent(item.url)}`} className="h-72 w-full bg-white sm:h-96" loading="lazy" /></section>)}
     {documents.length > 0 && <div className="space-y-2">{documents.map((item) => <a key={item._id || item.publicId || item.url} href={item.url} target="_blank" rel="noreferrer" className="flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 p-3 transition hover:border-indigo-200 hover:bg-indigo-50/50"><span className="flex h-9 w-9 items-center justify-center rounded-lg bg-white text-indigo-600"><FileText size={18} /></span><span className="min-w-0 flex-1 truncate text-xs font-semibold text-slate-700">{item.name}</span><span className="text-[10px] font-bold uppercase text-indigo-600">Open</span></a>)}</div>}
   </div>
 }
@@ -71,11 +73,13 @@ function FeedPost({ post, onLike, onComment, onReaction, onBookmark, onPollVote,
   const [commentOpen, setCommentOpen] = useState(false)
   const [draft, setDraft] = useState('')
   const [reactionMenuOpen, setReactionMenuOpen] = useState(false)
+  const [postMenuOpen, setPostMenuOpen] = useState(false)
   const [replyTarget, setReplyTarget] = useState(null)
   const [replyDraft, setReplyDraft] = useState('')
   const [editingComment, setEditingComment] = useState(null)
   const [editDraft, setEditDraft] = useState('')
   const comments = Array.isArray(post.commentItems) ? post.commentItems : []
+  const isOwner = Boolean(post.isOwner || (currentUserId && post.authorClerkId === currentUserId))
 
   async function submitComment(event) {
     event.preventDefault()
@@ -130,7 +134,16 @@ function FeedPost({ post, onLike, onComment, onReaction, onBookmark, onPollVote,
         <div className="mt-2 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3">
           <div className="relative"><button type="button" aria-expanded={reactionMenuOpen} onClick={() => setReactionMenuOpen((open) => !open)} className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-xs font-semibold text-slate-500 transition hover:bg-violet-50 hover:text-violet-700"><Sparkles size={15} />{post.userReaction || 'React'}</button>{reactionMenuOpen && <div className="absolute bottom-full left-0 z-10 mb-2 flex gap-1 rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl">{['Like', 'Love', 'Helpful', 'Celebrate'].map((reaction) => <button key={reaction} type="button" title={reaction} aria-label={`${reaction} reaction`} onClick={() => { onReaction(post, reaction); setReactionMenuOpen(false) }} className={`rounded-lg px-2.5 py-2 text-xs font-semibold transition hover:bg-indigo-50 ${post.userReaction === reaction ? 'bg-indigo-50 text-indigo-700' : 'text-slate-600'}`}>{reaction === 'Like' ? '👍' : reaction === 'Love' ? '💜' : reaction === 'Helpful' ? '💡' : '🎉'}<span className="sr-only">{reaction}</span></button>)}</div>}</div>
           <button type="button" onClick={() => onBookmark(post)} aria-pressed={Boolean(post.bookmarked)} className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-xs font-semibold transition ${post.bookmarked ? 'bg-amber-50 text-amber-700' : 'text-slate-500 hover:bg-amber-50 hover:text-amber-700'}`}><Bookmark size={15} fill={post.bookmarked ? 'currentColor' : 'none'} />{post.bookmarked ? 'Saved' : 'Save'}</button>
-          <div className="ml-auto flex items-center gap-1">{post.isOwner ? <><button type="button" onClick={() => onEdit(post)} aria-label="Edit post" className="rounded-lg p-2 text-slate-400 transition hover:bg-indigo-50 hover:text-indigo-700"><Pencil size={15} /></button><button type="button" onClick={() => onDelete(post)} aria-label="Delete post" className="rounded-lg p-2 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600"><Trash2 size={15} /></button></> : <button type="button" onClick={() => onReport(post)} aria-label="Report post" className="rounded-lg p-2 text-slate-400 transition hover:bg-rose-50 hover:text-rose-600"><Flag size={15} /></button>}<button type="button" onClick={() => setCommentOpen((open) => !open)} aria-label="Toggle discussion" className="rounded-lg p-2 text-slate-400 transition hover:bg-slate-100"><MoreHorizontal size={17} /></button></div>
+          <div className="relative ml-auto">
+            <button type="button" onClick={() => setPostMenuOpen((open) => !open)} aria-label="Post options" aria-haspopup="menu" aria-expanded={postMenuOpen} className="rounded-lg p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"><MoreHorizontal size={17} /></button>
+            {postMenuOpen && <div role="menu" className="absolute right-0 top-full z-20 mt-1 min-w-36 rounded-xl border border-slate-200 bg-white p-1.5 shadow-xl">
+              <button type="button" role="menuitem" onClick={() => { setPostMenuOpen(false); setCommentOpen(true); document.getElementById(`comment-${post._id || post.id}`)?.focus() }} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-semibold text-slate-700 transition hover:bg-indigo-50 hover:text-indigo-700"><MessageCircle size={14} />Reply</button>
+              {isOwner ? <>
+                <button type="button" role="menuitem" onClick={() => { setPostMenuOpen(false); onEdit(post) }} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-semibold text-slate-700 transition hover:bg-indigo-50 hover:text-indigo-700"><Pencil size={14} />Edit</button>
+                <button type="button" role="menuitem" onClick={() => { setPostMenuOpen(false); onDelete(post) }} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-semibold text-rose-600 transition hover:bg-rose-50"><Trash2 size={14} />Delete</button>
+              </> : <button type="button" role="menuitem" onClick={() => { setPostMenuOpen(false); onReport(post) }} className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-semibold text-slate-700 transition hover:bg-rose-50 hover:text-rose-600"><Flag size={14} />Report</button>}
+            </div>}
+          </div>
         </div>
       </div>
 

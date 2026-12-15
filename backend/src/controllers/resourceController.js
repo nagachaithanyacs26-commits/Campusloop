@@ -35,6 +35,7 @@ export const createResource = async (req, res, next) => {
       title,
       description,
       category,
+      categoryCustom = '',
       type,
       condition,
       dueInfo,
@@ -48,7 +49,9 @@ export const createResource = async (req, res, next) => {
       images = [],
     } = req.body
 
-    if (!title?.trim() || !description?.trim() || typeof category !== 'string' || !category.trim() || category.trim().length > 80 || !type) {
+    const resourceCategory = category || categoryCustom
+
+    if (!title?.trim() || !description?.trim() || typeof resourceCategory !== 'string' || !resourceCategory.trim() || resourceCategory.trim().length > 80 || !type) {
       return res.status(400).json({
         success: false,
         message: 'Please provide all required resource details.',
@@ -89,7 +92,7 @@ export const createResource = async (req, res, next) => {
     const resource = await Resource.create({
       title: title.trim(),
       description: description.trim(),
-      category: category.trim(),
+      category: resourceCategory.trim(),
       type,
       condition: condition || 'Good',
       dueInfo: dueInfo || 'Available now',

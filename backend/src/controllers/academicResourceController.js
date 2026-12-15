@@ -120,10 +120,33 @@ export const deleteAcademicResource = async (req, res, next) => {
 export const downloadAcademicResource = async (req, res, next) => {
   try {
     if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ success: false, message: 'Invalid resource ID.' })
-    const resource = await AcademicResource.findByIdAndUpdate(req.params.id, { $inc: { downloads: 1 } }, { new: true })
+    const resource = await AcademicResource.findById(req.params.id)
     if (!resource) return res.status(404).json({ success: false, message: 'Academic resource not found.' })
+    if (resource.fileAttachment?.mimeType === 'application/pdf') {
+      const delivery = await fetch(resource.resourceUrl, { method: 'HEAD', signal: AbortSignal.timeout(10000) }).catch(() => null)
+      if (!delivery?.ok) return res.status(502).json({ success: false, message: 'Cloudinary is blocking PDF delivery. Enable “Allow delivery of PDF and ZIP files” in Cloudinary Security settings.' })
+    }
+    resource.downloads += 1
+    await resource.save()
     res.status(200).json({ success: true, resourceUrl: resource.resourceUrl, downloads: resource.downloads })
   } catch (error) { next(error) }
+}
+
+export const previewAcademicResource = async (req, res, next) => {
+  try {
+    if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ success: false, message: 'Invalid resource ID.' })
+    const resource = await AcademicResource.findById(req.params.id).select('resourceUrl fileAttachment')
+    if (!resource) return res.status(404).json({ success: false, message: 'Academic resource not found.' })
+    if (resource.fileAttachment?.mimeType !== 'application/pdf' || !resource.fileAttachment?.url) return res.status(415).json({ success: false, message: 'This resource does not have an uploaded PDF to preview.' })
+    const source = new URL(resource.fileAttachment.url)
+    if (source.protocol !== 'https:' || source.hostname !== 'res.cloudinary.com') return res.status(400).json({ success: false, message: 'The PDF preview source is not supported.' })
+    const delivery = await fetch(source, { signal: AbortSignal.timeout(15000) }).catch(() => null)
+    if (!delivery?.ok) return res.status(502).json({ success: false, message: 'Cloudinary is blocking PDF delivery. Enable “Allow delivery of PDF and ZIP files” in Cloudinary Security settings.' })
+    const file = Buffer.from(await delivery.arrayBuffer())
+    if (file.subarray(0, 5).toString() !== '%PDF-') return res.status(502).json({ success: false, message: 'Cloudinary did not return a valid PDF file.' })
+    res.set({ 'Content-Type': 'application/pdf', 'Content-Disposition': 'inline', 'Cache-Control': 'private, max-age=300', 'Content-Length': String(file.length) })
+    return res.send(file)
+  } catch (error) { return next(error) }
 }
 
 export const getSavedAcademicResources = async (req, res, next) => {

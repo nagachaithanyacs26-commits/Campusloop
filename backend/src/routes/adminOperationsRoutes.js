@@ -1,5 +1,6 @@
 import express from 'express'
 import requireAdmin from '../middleware/requireAdmin.js'
+import { createAdminAcademicResource, deleteAdminAcademicResource, getAdminAcademicResources, updateAdminAcademicResource } from '../controllers/adminAcademicResourceController.js'
 import {
   createAdminAnnouncement,
   createAdminEvent,
@@ -53,6 +54,11 @@ router.get('/bookings', getAdminBookings)
 router.get('/lost-found', getAdminLostFound)
 router.patch('/lost-found/:id', updateLostFound)
 router.delete('/lost-found/:id', deleteLostFound)
+
+router.get('/academic-resources', getAdminAcademicResources)
+router.post('/academic-resources', createAdminAcademicResource)
+router.put('/academic-resources/:id', updateAdminAcademicResource)
+router.delete('/academic-resources/:id', deleteAdminAcademicResource)
 
 router.get('/posts', getAdminPosts)
 router.delete('/posts/:id', deleteAdminPost)

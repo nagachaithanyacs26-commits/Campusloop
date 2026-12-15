@@ -9,6 +9,7 @@ import {
   updateAcademicResource,
   deleteAcademicResource,
   downloadAcademicResource,
+  previewAcademicResource,
   getSavedAcademicResources,
   toggleSavedAcademicResource,
   reportAcademicResource,
@@ -24,6 +25,7 @@ router.get('/saved', clerkAuth, getSavedAcademicResources)
 router.post('/', clerkAuth, createAcademicResource)
 router.patch('/:id/save', clerkAuth, toggleSavedAcademicResource)
 router.post('/:id/report', clerkAuth, reportAcademicResource)
+router.get('/:id/preview', previewAcademicResource)
 router.put('/:id', clerkAuth, updateAcademicResource)
 
 // Delete an uploaded academic resource

@@ -66,6 +66,7 @@ export default function ResourceExchange() {
   const [customCategory, setCustomCategory] = useState('')
   const [resourceCategories, setResourceCategories] = useState(categories)
   const [formCategory, setFormCategory] = useState(categories[0])
+  const [formType, setFormType] = useState('Borrow')
 
   // Load resources from MongoDB
   useEffect(() => {
@@ -146,7 +147,7 @@ export default function ResourceExchange() {
 
     const title = formData.get('title')?.toString().trim()
     const description = formData.get('description')?.toString().trim()
-    const selectedCategory = resolveCustomOption(formData.get('category')?.toString() || '', customCategory)
+    const selectedCategory = resolveCustomOption(formData.get('category')?.toString() || formCategory, formData.get('categoryCustom')?.toString() || customCategory)
     const selectedType = formData.get('type')?.toString()
 
     if (!title || !description) {
@@ -176,7 +177,7 @@ export default function ResourceExchange() {
           category: selectedCategory,
           type: selectedType,
           condition: formData.get('condition')?.toString(),
-          price: formData.get('price')?.toString() || null,
+          price: formData.get('price')?.toString().trim() || null,
           location: formData.get('location')?.toString() || '',
           exchangeFor: formData.get('exchangeFor')?.toString() || '',
           images: await Promise.all(resourceImages.map(async (file) => ({ name: file.name, mimeType: file.type, dataUrl: await new Promise((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.onerror = reject; reader.readAsDataURL(file) }) }))),
@@ -197,6 +198,7 @@ export default function ResourceExchange() {
         setResourceCategories((current) => [...new Set([...current, selectedCategory])])
         setCustomCategory('')
         setFormCategory(categories[0])
+        setFormType('Borrow')
         setResourceImages([])
 
         form.reset()
@@ -709,6 +711,8 @@ export default function ResourceExchange() {
                   <select
                     id="resource-type"
                     name="type"
+                    value={formType}
+                    onChange={(event) => setFormType(event.target.value)}
                     required
                     className="w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-sm outline-none focus:border-indigo-400"
                   >
@@ -725,7 +729,7 @@ export default function ResourceExchange() {
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <label className="block text-sm font-medium text-slate-700">Condition<select name="condition" className="mt-1 w-full rounded-xl border border-slate-200 bg-white px-3 py-3 text-sm"><option>Good</option><option>New</option><option>Like New</option><option>Used</option></select></label>
-                <label className="block text-sm font-medium text-slate-700">Price (for sale)<input name="price" type="number" min="0" step="0.01" className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-3 text-sm" placeholder="Price" /></label>
+                <label className="block text-sm font-medium text-slate-700">Price (for sale){formType === 'For Sale' && <span className="text-rose-600"> *</span>}<input name="price" type="number" min="0" step="0.01" required={formType === 'For Sale'} className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-3 text-sm" placeholder={formType === 'For Sale' ? 'Required for sale' : 'Optional'} /></label>
                 <label className="block text-sm font-medium text-slate-700">Pickup location<input name="location" maxLength="120" className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-3 text-sm" placeholder="Library, block, or campus area" /></label>
                 <label className="block text-sm font-medium text-slate-700">Exchange for<input name="exchangeFor" maxLength="500" className="mt-1 w-full rounded-xl border border-slate-200 px-3 py-3 text-sm" placeholder="Optional item or resource" /></label>
               </div>

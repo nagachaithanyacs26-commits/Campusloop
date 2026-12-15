@@ -89,6 +89,11 @@ export const deleteAdminResource = async (id) => {
   return response.data
 }
 
+export const getAdminAcademicResources = async (params = {}) => (await api.get('/admin/academic-resources', { params, withCredentials: true })).data
+export const createAdminAcademicResource = async (payload) => (await api.post('/admin/academic-resources', payload, { withCredentials: true })).data
+export const updateAdminAcademicResource = async (id, payload) => (await api.put(`/admin/academic-resources/${id}`, payload, { withCredentials: true })).data
+export const deleteAdminAcademicResource = async (id) => (await api.delete(`/admin/academic-resources/${id}`, { withCredentials: true })).data
+
 // Campus operations and approval workflows
 export const getAdminDashboard = async (params = {}) => (await api.get('/admin/dashboard', { params, withCredentials: true })).data
 export const getAdminEvents = async (params = {}) => (await api.get('/admin/events', { params, withCredentials: true })).data

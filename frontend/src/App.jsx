@@ -18,6 +18,7 @@ import { ADMIN_SECTIONS } from './components/admin/adminNavigation'
 
 import StudentManagement from './pages/admin/StudentManagement'
 import ResourceManagement from './pages/admin/ResourceManagement'
+import AcademicResourceManagement from './pages/admin/AcademicResourceManagement'
 
 // Student pages
 import Dashboard from './pages/Dashboard'
@@ -92,6 +93,8 @@ function App() {
                 <StudentManagement />
               ) : section.route === 'resources' ? (
                 <ResourceManagement />
+              ) : section.route === 'academic-resources' ? (
+                <AcademicResourceManagement />
               ) : (
                 <AdminWorkspacePage section={section} />
               )

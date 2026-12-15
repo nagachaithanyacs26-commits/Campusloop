@@ -1,4 +1,5 @@
 import mongoose from 'mongoose'
+import { getAuth } from '@clerk/express'
 import Post from '../models/Post.js'
 import User from '../models/User.js'
 import Report from '../models/Report.js'
@@ -24,9 +25,10 @@ async function actorName(userId) {
 
 export const updatePost = async (req, res, next) => {
   try {
+    const { userId } = getAuth(req)
     const post = await findPost(req.params.id, res)
     if (!post) return
-    if (post.authorClerkId !== req.auth.userId) return res.status(403).json({ success: false, message: 'You can only edit your own posts.' })
+    if (!userId || post.authorClerkId !== userId) return res.status(403).json({ success: false, message: 'You can only edit your own posts.' })
     const { title, content, category } = req.body
     if (typeof title !== 'string' || !title.trim() || title.trim().length > 150) return res.status(400).json({ success: false, message: 'Post title must be between 1 and 150 characters.' })
     if (typeof content !== 'string' || !content.trim() || content.trim().length > 5000) return res.status(400).json({ success: false, message: 'Post content must be between 1 and 5000 characters.' })
@@ -41,9 +43,10 @@ export const updatePost = async (req, res, next) => {
 
 export const deletePost = async (req, res, next) => {
   try {
+    const { userId } = getAuth(req)
     const post = await findPost(req.params.id, res)
     if (!post) return
-    if (post.authorClerkId !== req.auth.userId) return res.status(403).json({ success: false, message: 'You can only delete your own posts.' })
+    if (!userId || post.authorClerkId !== userId) return res.status(403).json({ success: false, message: 'You can only delete your own posts.' })
     await post.deleteOne()
     await Promise.allSettled(post.attachments.map(deleteCampusAttachment))
     return res.json({ success: true, message: 'Post deleted.' })

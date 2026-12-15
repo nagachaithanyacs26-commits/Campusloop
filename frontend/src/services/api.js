@@ -105,6 +105,7 @@ export const downloadAcademicResource = async (id) => {
   const response = await api.post(`/academic-resources/${id}/download`)
   return response.data
 }
+export const getAcademicResourcePreview = async (id, signal) => (await api.get(`/academic-resources/${id}/preview`, { responseType: 'blob', signal })).data
 
 // AI CHATBOT API
 export const sendChatMessage = async (message, history = []) => {

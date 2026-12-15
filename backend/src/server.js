@@ -1,10 +1,15 @@
 
 import 'dotenv/config'
 
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
+import express from 'express'
 import app from './app.js'
 import connectDB from './config/db.js'
 
 const PORT = process.env.PORT || 5000
+const currentDir = path.dirname(fileURLToPath(import.meta.url))
+const frontendDist = path.resolve(currentDir, '../../frontend/dist')
 
 const startServer = async () => {
   try {
@@ -29,6 +34,14 @@ const startServer = async () => {
     }
 
     await connectDB()
+
+    if (process.env.NODE_ENV === 'production') {
+      app.use(express.static(frontendDist))
+      app.get('*path', (req, res, next) => {
+        if (req.path.startsWith('/api/')) return next()
+        res.sendFile(path.join(frontendDist, 'index.html'))
+      })
+    }
 
     app.listen(PORT, () => {
       console.log(`CampusLoop backend running at http://localhost:${PORT}`)
