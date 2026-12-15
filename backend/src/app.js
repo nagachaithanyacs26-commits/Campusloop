@@ -45,9 +45,16 @@ app.use(express.urlencoded({ extended: true }))
 // Clerk middleware
 app.use(clerkMiddleware())
 
+// Let the SPA own browser routes (including /) in production. API routes below
+// still fall through to their handlers because they are not static files.
+if (process.env.NODE_ENV === 'production') {
+  app.use(express.static(frontendDist))
+}
+
 // ---------------- ROOT ROUTE ----------------
 
 app.get('/', (req, res) => {
+  if (process.env.NODE_ENV === 'production') return res.sendFile(path.join(frontendDist, 'index.html'))
   res.status(200).json({
     success: true,
     message: 'Welcome to CampusLoop API',
@@ -84,7 +91,6 @@ app.use('/api/admin', adminOperationsRoutes)
 // Clerk redirects to URLs such as /login/#/sso-callback after OAuth; the hash
 // is browser-only, but the server still must return index.html for /login.
 if (process.env.NODE_ENV === 'production') {
-  app.use(express.static(frontendDist))
   app.get('*path', (req, res, next) => {
     if (req.path.startsWith('/api/')) return next()
     res.sendFile(path.join(frontendDist, 'index.html'))

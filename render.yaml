@@ -23,8 +23,8 @@ services:
       - key: ADMIN_SESSION_SECRET
         generateValue: true
       - key: CLIENT_URL
-        value: https://campusloop.onrender.com
+        value: https://campus-loop-klhn.onrender.com
       - key: VITE_API_URL
-        value: https://campusloop.onrender.com/api
+        value: https://campus-loop-klhn.onrender.com/api
       - key: VITE_CLERK_PUBLISHABLE_KEY
         sync: false
