@@ -107,12 +107,6 @@ export const downloadAcademicResource = async (id) => {
 }
 export const getAcademicResourcePreview = async (id, signal) => (await api.get(`/academic-resources/${id}/preview`, { responseType: 'blob', signal })).data
 
-// AI CHATBOT API
-export const sendChatMessage = async (message, history = []) => {
-  const response = await api.post('/chat', { message, history })
-  return response.data
-}
-
 // CAMPUS FEED APIs
 
 // Fetch all posts
@@ -194,9 +188,6 @@ export const updateStudyGroupActivity = async (id, activityId, data, token) => (
 export const getConversations = async (token) => (await api.get('/messages', { headers: { Authorization: `Bearer ${token}` } })).data
 export const getConversationMessages = async (userId, token) => (await api.get(`/messages/${userId}`, { headers: { Authorization: `Bearer ${token}` } })).data
 export const sendDirectMessage = async (userId, text, token) => (await api.post(`/messages/${userId}`, { text }, { headers: { Authorization: `Bearer ${token}` } })).data
-export const getBookings = async (token) => (await api.get('/bookings', { headers: { Authorization: `Bearer ${token}` } })).data
-export const createBooking = async (data, token) => (await api.post('/bookings', data, { headers: { Authorization: `Bearer ${token}` } })).data
-export const cancelBooking = async (id, token) => (await api.patch(`/bookings/${id}/cancel`, {}, { headers: { Authorization: `Bearer ${token}` } })).data
 export const getLostFoundItems = async (token) => (await api.get('/lost-found', { headers: { Authorization: `Bearer ${token}` } })).data
 export const createLostFoundItem = async (data, token) => (await api.post('/lost-found', data, { headers: { Authorization: `Bearer ${token}` } })).data
 export const resolveLostFoundItem = async (id, token) => (await api.patch(`/lost-found/${id}/resolve`, {}, { headers: { Authorization: `Bearer ${token}` } })).data

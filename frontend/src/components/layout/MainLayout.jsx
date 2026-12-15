@@ -4,7 +4,6 @@ import { Outlet } from 'react-router-dom'
 
 import Sidebar from './Sidebar'
 import Header from './Header'
-import FloatingAssistant from './FloatingAssistant'
 
 export default function MainLayout() {
   const [mobileOpen, setMobileOpen] = useState(false)
@@ -27,7 +26,6 @@ export default function MainLayout() {
       </div>
 
       {/* Floating assistant appears across all layout pages */}
-      <FloatingAssistant />
     </div>
   )
 }

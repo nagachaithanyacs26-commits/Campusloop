@@ -29,10 +29,8 @@ import Events from './pages/Events'
 import StudyGroups from './pages/StudyGroups'
 import Messages from './pages/Messages'
 import Profile from './pages/Profile'
-import AIChatbot from './pages/AIChatbot'
 import AcademicResources from './pages/AcademicResources'
 import MyRequests from './pages/MyRequests'
-import Bookings from './pages/Bookings'
 import LostAndFound from './pages/LostAndFound'
 import Settings from './pages/Settings'
 import WhatIfSimulator from './pages/WhatIfSimulator'
@@ -119,7 +117,6 @@ function App() {
         <Route path="resources" element={<ResourceExchange />} />
         <Route path="my-requests" element={<MyRequests />} />
         <Route path="academics" element={<AcademicResources />} />
-        <Route path="bookings" element={<Bookings />} />
         <Route path="lost-found" element={<LostAndFound />} />
         <Route path="what-if" element={<WhatIfSimulator />} />
 
@@ -131,7 +128,6 @@ function App() {
         <Route path="messages" element={<Messages />} />
 
         {/* Other features */}
-        <Route path="ai-chatbot" element={<AIChatbot />} />
         <Route path="profile" element={<Profile />} />
         <Route path="settings" element={<Settings />} />
       </Route>

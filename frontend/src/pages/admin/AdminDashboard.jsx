@@ -21,7 +21,6 @@ const statCards = [
 
 const queueCards = [
   { key: 'pendingEvents', label: 'Event proposals', path: '/admin/event-approvals', icon: CalendarClock },
-  { key: 'pendingBookings', label: 'Facility bookings', path: '/admin/permissions', icon: ClipboardCheck },
   { key: 'pendingResourceRequests', label: 'Resource requests', path: '/admin/permissions', icon: Package },
   { key: 'pendingPermissions', label: 'Campus permissions', path: '/admin/permissions', icon: ShieldCheck },
   { key: 'openReports', label: 'Open reports', path: '/admin/reports', icon: MessageSquareText },

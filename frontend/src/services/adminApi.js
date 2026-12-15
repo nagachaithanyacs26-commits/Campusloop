@@ -101,10 +101,8 @@ export const createAdminEvent = async (payload) => (await api.post('/admin/event
 export const reviewAdminEvent = async (id, status, reviewNote = '') => (await api.patch(`/admin/events/${id}/status`, { status, reviewNote }, { withCredentials: true })).data
 export const deleteAdminEvent = async (id) => (await api.delete(`/admin/events/${id}`, { withCredentials: true })).data
 export const getAdminApprovals = async () => (await api.get('/admin/approvals', { withCredentials: true })).data
-export const reviewAdminBooking = async (id, status, reviewNote = '') => (await api.patch(`/admin/approvals/bookings/${id}`, { status, reviewNote }, { withCredentials: true })).data
 export const reviewAdminPermission = async (id, status, reviewNote = '') => (await api.patch(`/admin/approvals/permissions/${id}`, { status, reviewNote }, { withCredentials: true })).data
 export const reviewAdminResourceRequest = async (id, status) => (await api.patch(`/admin/approvals/resources/${id}`, { status }, { withCredentials: true })).data
-export const getAdminBookings = async (params = {}) => (await api.get('/admin/bookings', { params, withCredentials: true })).data
 export const getAdminLostFound = async (params = {}) => (await api.get('/admin/lost-found', { params, withCredentials: true })).data
 export const updateAdminLostFound = async (id, status) => (await api.patch(`/admin/lost-found/${id}`, { status }, { withCredentials: true })).data
 export const deleteAdminLostFound = async (id) => (await api.delete(`/admin/lost-found/${id}`, { withCredentials: true })).data
@@ -139,10 +137,8 @@ export default {
   reviewAdminEvent,
   deleteAdminEvent,
   getAdminApprovals,
-  reviewAdminBooking,
   reviewAdminPermission,
   reviewAdminResourceRequest,
-  getAdminBookings,
   getAdminLostFound,
   updateAdminLostFound,
   deleteAdminLostFound,

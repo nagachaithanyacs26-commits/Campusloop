@@ -6,7 +6,6 @@ import {
   MessageCircle,
   Repeat2,
   BookOpen,
-  CalendarDays,
   Search,
   Users,
   Settings,
@@ -14,7 +13,6 @@ import {
   X,
   Handshake,
   ClipboardList,
-  Bot,
   BrainCircuit,
 } from 'lucide-react'
 
@@ -32,11 +30,6 @@ const navigation = [
         path: '/feed',
         icon: MessageCircle,
       },
-      // {
-      //   name: 'AI Chatbot',
-      //   path: '/ai-chatbot',
-      //   icon: Bot,
-      // },
     ],
   },
   {
@@ -57,11 +50,6 @@ const navigation = [
         path: '/academics',
         icon: BookOpen,
       },
-      // {
-      //   name: 'Bookings',
-      //   path: '/bookings',
-      //   icon: CalendarDays,
-      // },
       {
         name: 'Lost & Found',
         path: '/lost-found',
