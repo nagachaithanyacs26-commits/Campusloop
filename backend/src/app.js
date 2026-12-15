@@ -2,6 +2,8 @@
 import express from 'express'
 import cors from 'cors'
 import { clerkMiddleware } from '@clerk/express'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 
 // Student routes
 import userRoutes from './routes/userRoutes.js'
@@ -25,6 +27,8 @@ import adminResourceRoutes from './routes/adminResourceRoutes.js'
 import adminOperationsRoutes from './routes/adminOperationsRoutes.js'
 
 const app = express()
+const currentDir = path.dirname(fileURLToPath(import.meta.url))
+const frontendDist = path.resolve(currentDir, '../../frontend/dist')
 
 // ---------------- MIDDLEWARE ----------------
 
@@ -75,6 +79,18 @@ app.use('/api/admin/auth', adminAuthRoutes)
 app.use('/api/admin/students', adminStudentRoutes)
 app.use('/api/admin/resources', adminResourceRoutes)
 app.use('/api/admin', adminOperationsRoutes)
+
+// Serve the frontend and its client-side routes before the API 404 handler.
+// Clerk redirects to URLs such as /login/#/sso-callback after OAuth; the hash
+// is browser-only, but the server still must return index.html for /login.
+if (process.env.NODE_ENV === 'production') {
+  app.use(express.static(frontendDist))
+  app.get('*path', (req, res, next) => {
+    if (req.path.startsWith('/api/')) return next()
+    res.sendFile(path.join(frontendDist, 'index.html'))
+  })
+}
+
 // ---------------- 404 NOT FOUND ----------------
 
 app.use((req, res) => {
