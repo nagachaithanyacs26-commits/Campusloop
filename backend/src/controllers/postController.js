@@ -1,4 +1,4 @@
-import { getAuth } from '@clerk/express'
+import { getAuth } from '../utils/getAuth.js'
 import mongoose from 'mongoose'
 
 import Post from '../models/Post.js'

@@ -1,7 +1,7 @@
-﻿
+
 import { useState, useRef, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { useAuth } from '@clerk/react';
+import { useAuth } from '../context/AuthContext.jsx';
 import { getConversations, getConversationMessages, sendDirectMessage } from '../services/api';
 import toast from 'react-hot-toast';
 import {

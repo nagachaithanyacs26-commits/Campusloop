@@ -1,5 +1,5 @@
 import mongoose from 'mongoose'
-import { getAuth } from '@clerk/express'
+import { getAuth } from '../utils/getAuth.js'
 import Post from '../models/Post.js'
 import User from '../models/User.js'
 import Report from '../models/Report.js'

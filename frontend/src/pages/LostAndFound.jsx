@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { useAuth } from '@clerk/react'
+import { useSearchParams } from 'react-router-dom'
+import { useAuth } from '../context/AuthContext.jsx'
 import { Archive, Backpack, BookOpen, Check, CheckCircle2, Cpu, Eye, FileText, Heart, ImagePlus, KeyRound, LoaderCircle, MapPin, MessageCircle, Pencil, Plus, RefreshCw, Search, ShieldCheck, Smartphone, Sparkles, Tag, Trash2, Upload, Wallet, Watch, X } from 'lucide-react'
 import toast from 'react-hot-toast'
 import CustomOptionSelect from '../components/CustomOptionSelect'
@@ -49,6 +50,7 @@ function LostFoundDetails({ item, ownerClaims, matches, isOwner, isSaved, onClos
 
 export default function LostAndFound() {
   const { getToken, userId } = useAuth()
+  const [searchParams] = useSearchParams()
   const [items, setItems] = useState([])
   const [claims, setClaims] = useState([])
   const [savedIds, setSavedIds] = useState([])
@@ -60,6 +62,7 @@ export default function LostAndFound() {
   const [statusFilter, setStatusFilter] = useState('All')
   const [categoryFilter, setCategoryFilter] = useState('All')
   const [search, setSearch] = useState('')
+  useEffect(() => { setSearch(searchParams.get('search') || '') }, [searchParams])
   const [dateFrom, setDateFrom] = useState('')
   const [dateTo, setDateTo] = useState('')
   const [sort, setSort] = useState('newest')
@@ -85,7 +88,6 @@ export default function LostAndFound() {
       if (quiet) setRefreshing(true); else setLoading(true)
       setError('')
       const token = await getToken()
-      if (!token) throw new Error('Please sign in again.')
       const [listingResult, claimResult, savedResult] = await Promise.all([getLostFoundItems(token), getMyLostFoundClaims(token), getSavedLostFoundItems(token)])
       setItems(listingResult.items || [])
       setClaims(claimResult.claims || [])
@@ -140,7 +142,6 @@ export default function LostAndFound() {
     setSubmitting(true); setUploadingProgress(true)
     try {
       const token = await getToken()
-      if (!token) throw new Error('Please sign in again.')
       const payload = { ...form, title: form.title.trim(), description: form.description.trim(), location: form.location.trim(), category: resolveCustomOption(form.category, customCategory), identifyingDetails: form.identifyingDetails.trim(), images: imageFiles.length ? await Promise.all(imageFiles.map(async (file) => ({ name: file.name, mimeType: file.type, dataUrl: await readFile(file) }))) : undefined }
       const result = editingItem ? await updateLostFoundItem(editingItem._id, payload, token) : await createLostFoundItem(payload, token)
       if (editingItem) setItems((current) => current.map((item) => item._id === editingItem._id ? result.item : item)); else setItems((current) => [result.item, ...current])

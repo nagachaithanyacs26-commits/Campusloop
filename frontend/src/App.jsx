@@ -1,12 +1,15 @@
 
 import { Routes, Route, Navigate } from 'react-router-dom'
-import { useAuth } from '@clerk/react'
+import { useAuth } from './context/AuthContext.jsx'
 
 import MainLayout from './components/layout/MainLayout'
 
 // Student authentication pages
 import Login from './pages/Login'
 import Register from './pages/Register'
+import ForgotPassword from './pages/ForgotPassword'
+import ResetPassword from './pages/ResetPassword'
+import VerifyEmail from './pages/VerifyEmail'
 
 // Admin pages
 import AdminLogin from './pages/admin/AdminLogin'
@@ -65,6 +68,9 @@ function App() {
       {/* Student authentication */}
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
+      <Route path="/verify-email" element={<VerifyEmail />} />
+      <Route path="/forgot-password" element={<ForgotPassword />} />
+      <Route path="/reset-password" element={<ResetPassword />} />
 
       {/* Admin authentication */}
       <Route path="/admin/login" element={<AdminLogin />} />

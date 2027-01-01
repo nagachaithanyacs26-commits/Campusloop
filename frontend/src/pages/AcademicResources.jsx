@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useAuth } from '@clerk/react'
+import { useAuth } from '../context/AuthContext.jsx'
 import { useSearchParams } from 'react-router-dom'
 import { ArrowDownToLine, Bookmark, BookOpen, ClipboardList, Download, FileText, Filter, FlaskConical, GraduationCap, ImagePlus, LoaderCircle, Pencil, Presentation, RefreshCw, Search, Share2, Sparkles, Star, Trash2, Upload, X } from 'lucide-react'
 import toast from 'react-hot-toast'
@@ -88,6 +88,7 @@ export default function AcademicResources() {
   const [selectedResource, setSelectedResource] = useState(null)
   const [view, setView] = useState('all')
   const [search, setSearch] = useState('')
+  useEffect(() => { setSearch(searchParams.get('search') || '') }, [searchParams])
   const [category, setCategory] = useState('All')
   const [subject, setSubject] = useState('All')
   const [semester, setSemester] = useState('All')
@@ -114,7 +115,8 @@ export default function AcademicResources() {
       else throw new Error('Academic resources could not be loaded.')
       if (isSignedIn) {
         const token = await getToken()
-        if (token) { const saved = await getSavedAcademicResources(token); setSavedIds((saved.resources || []).map((resource) => resource._id)) }
+        const saved = await getSavedAcademicResources(token)
+        setSavedIds((saved.resources || []).map((resource) => resource._id))
       }
     } catch (requestError) { setError(requestError.response?.data?.message || requestError.message || 'Unable to load academic resources.'); if (!quiet) toast.error('Unable to load academic resources.') }
     finally { setLoading(false) }
@@ -171,7 +173,6 @@ export default function AcademicResources() {
       setSubmitting(true)
       setFormProgress(12)
       const token = await getToken()
-      if (!token) { toast.error('Please sign in again.'); return }
       const payload = {
         title, description: String(form.get('description') || '').trim(), category: categoryValue, subject: subjectValue,
         department: String(form.get('department') || '').trim(), semester: resolveCustomOption(formSemester, customSemester),
@@ -194,7 +195,7 @@ export default function AcademicResources() {
 
   async function handleDelete(resource) {
     if (!window.confirm(`Delete ·?o${resource.title}…? Students will no longer be able to open this resource.`)) return
-    try { setDeletingId(resource._id); const token = await getToken(); if (!token) throw new Error('Please sign in again.'); await deleteAcademicResource(resource._id, token); setResources((items) => items.filter((item) => item._id !== resource._id)); setSavedIds((ids) => ids.filter((id) => id !== resource._id)); setSelectedResource(null); toast.success('Resource deleted.') }
+    try { setDeletingId(resource._id); const token = await getToken(); await deleteAcademicResource(resource._id, token); setResources((items) => items.filter((item) => item._id !== resource._id)); setSavedIds((ids) => ids.filter((id) => id !== resource._id)); setSelectedResource(null); toast.success('Resource deleted.') }
     catch (requestError) { toast.error(requestError.response?.data?.message || requestError.message || 'Could not delete this resource.') }
     finally { setDeletingId(null) }
   }
@@ -217,7 +218,7 @@ export default function AcademicResources() {
   }
 
   async function handleToggleSaved(resource) {
-    try { setSavingId(resource._id); const token = await getToken(); if (!token) throw new Error('Please sign in again.'); const result = await toggleSavedAcademicResource(resource._id, token); setSavedIds((ids) => result.saved ? [...new Set([...ids, resource._id])] : ids.filter((id) => id !== resource._id)); toast.success(result.saved ? 'Saved to your library.' : 'Removed from saved resources.') }
+    try { setSavingId(resource._id); const token = await getToken(); const result = await toggleSavedAcademicResource(resource._id, token); setSavedIds((ids) => result.saved ? [...new Set([...ids, resource._id])] : ids.filter((id) => id !== resource._id)); toast.success(result.saved ? 'Saved to your library.' : 'Removed from saved resources.') }
     catch (requestError) { toast.error(requestError.response?.data?.message || requestError.message || 'Could not update saved resources.') }
     finally { setSavingId(null) }
   }
@@ -225,7 +226,7 @@ export default function AcademicResources() {
   async function handleReport(resource) {
     const reason = window.prompt(`What issue did you find with "${resource.title}"?`)
     if (!reason?.trim()) return
-    try { const token = await getToken(); if (!token) throw new Error('Please sign in again.'); await reportAcademicResource(resource._id, reason.trim(), token); toast.success('Report submitted for review.') }
+    try { const token = await getToken(); await reportAcademicResource(resource._id, reason.trim(), token); toast.success('Report submitted for review.') }
     catch (requestError) { toast.error(requestError.response?.data?.message || requestError.message || 'Could not report this resource.') }
   }
 

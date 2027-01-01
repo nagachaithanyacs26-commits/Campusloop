@@ -38,14 +38,21 @@ async function cloudinaryRequest(url, body) {
 export async function uploadCampusAttachment({ dataUrl, name, mimeType }) {
   const { cloudName, apiKey, apiSecret, folder } = cloudinaryConfig()
   const timestamp = Math.floor(Date.now() / 1000)
-  const presentationExtension = mimeType === 'application/vnd.ms-powerpoint'
-    ? 'ppt'
-    : mimeType === 'application/vnd.openxmlformats-officedocument.presentationml.presentation'
-      ? 'pptx'
-      : null
-  const resourceType = presentationExtension ? 'raw' : 'auto'
-  const publicId = presentationExtension
-    ? `presentation-${timestamp}-${Math.random().toString(36).slice(2, 10)}.${presentationExtension}`
+  const documentExtensions = {
+    'application/pdf': 'pdf',
+    'application/msword': 'doc',
+    'application/vnd.openxmlformats-officedocument.wordprocessingml.document': 'docx',
+    'application/vnd.ms-powerpoint': 'ppt',
+    'application/vnd.openxmlformats-officedocument.presentationml.presentation': 'pptx',
+    'application/zip': 'zip',
+    'application/x-zip-compressed': 'zip',
+  }
+  // Store documents as raw assets. Cloudinary can block PDF/ZIP image delivery
+  // depending on account security settings, while raw assets remain downloadable.
+  const extension = documentExtensions[mimeType]
+  const resourceType = extension ? 'raw' : 'auto'
+  const publicId = extension
+    ? `document-${timestamp}-${Math.random().toString(36).slice(2, 10)}.${extension}`
     : undefined
   const signedParams = { folder, timestamp, ...(publicId ? { public_id: publicId } : {}) }
   const result = await cloudinaryRequest(

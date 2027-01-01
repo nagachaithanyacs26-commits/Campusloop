@@ -151,7 +151,7 @@ export const updateAdminStudent = async (req, res, next) => {
     }
     if (Object.hasOwn(updates, 'name') && !updates.name) return res.status(400).json({ success: false, message: 'Student name is required.' })
     if (!Object.keys(updates).length) return res.status(400).json({ success: false, message: 'Provide at least one profile field to update.' })
-    const student = await User.findOneAndUpdate({ clerkId: req.params.clerkId }, { $set: updates }, { new: true, runValidators: true })
+    const student = await User.findOneAndUpdate({ clerkId: req.params.clerkId }, { $set: updates }, { returnDocument: 'after', runValidators: true })
       .select('clerkId name headline email phone location course department year college bio avatar skills interests createdAt')
       .lean()
     if (!student) return res.status(404).json({ success: false, message: 'Student not found.' })

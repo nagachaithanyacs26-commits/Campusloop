@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { useAuth } from '@clerk/react'
+import { useSearchParams } from 'react-router-dom'
+import { useAuth } from '../context/AuthContext.jsx'
 import { BookOpen, CalendarDays, CheckCircle2, Clock3, GraduationCap, ImagePlus, LoaderCircle, MapPin, MessageCircle, Plus, Search, Share2, ShieldCheck, Sparkles, Users, UserPlus, X, Bookmark, SlidersHorizontal, Wifi, FileText, Send, ThumbsUp, Pin } from 'lucide-react'
 import toast from 'react-hot-toast'
 import CustomOptionSelect from '../components/CustomOptionSelect'
@@ -21,10 +22,12 @@ const toDataUrl = (file) => new Promise((resolve, reject) => { const reader = ne
 
 function StudyGroups() {
   const { getToken, userId } = useAuth()
+  const [searchParams] = useSearchParams()
   const [groups, setGroups] = useState([])
   const [loading, setLoading] = useState(true)
   const [submitting, setSubmitting] = useState(false)
   const [search, setSearch] = useState('')
+  useEffect(() => { setSearch(searchParams.get('search') || '') }, [searchParams])
   const [subjectFilter, setSubjectFilter] = useState('All subjects')
   const [categoryFilter, setCategoryFilter] = useState('All categories')
   const [modeFilter, setModeFilter] = useState('Any mode')

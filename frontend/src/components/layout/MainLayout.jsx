@@ -4,6 +4,7 @@ import { Outlet } from 'react-router-dom'
 
 import Sidebar from './Sidebar'
 import Header from './Header'
+import CampusAssistant from './CampusAssistant'
 
 export default function MainLayout() {
   const [mobileOpen, setMobileOpen] = useState(false)
@@ -25,7 +26,7 @@ export default function MainLayout() {
         </main>
       </div>
 
-      {/* Floating assistant appears across all layout pages */}
+      <CampusAssistant />
     </div>
   )
 }

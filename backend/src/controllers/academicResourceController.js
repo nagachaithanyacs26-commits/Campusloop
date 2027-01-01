@@ -1,4 +1,4 @@
-import { getAuth } from '@clerk/express'
+import { getAuth } from '../utils/getAuth.js'
 import mongoose from 'mongoose'
 import AcademicResource from '../models/AcademicResource.js'
 import User from '../models/User.js'
@@ -124,7 +124,7 @@ export const downloadAcademicResource = async (req, res, next) => {
     if (!resource) return res.status(404).json({ success: false, message: 'Academic resource not found.' })
     if (resource.fileAttachment?.mimeType === 'application/pdf') {
       const delivery = await fetch(resource.resourceUrl, { method: 'HEAD', signal: AbortSignal.timeout(10000) }).catch(() => null)
-      if (!delivery?.ok) return res.status(502).json({ success: false, message: 'Cloudinary is blocking PDF delivery. Enable “Allow delivery of PDF and ZIP files” in Cloudinary Security settings.' })
+      if (!delivery?.ok) return res.status(502).json({ success: false, message: 'Cloudinary is blocking this previously uploaded PDF. Enable PDF and ZIP delivery in Cloudinary Security settings, or re-upload the file to CampusLoop.' })
     }
     resource.downloads += 1
     await resource.save()
@@ -141,7 +141,7 @@ export const previewAcademicResource = async (req, res, next) => {
     const source = new URL(resource.fileAttachment.url)
     if (source.protocol !== 'https:' || source.hostname !== 'res.cloudinary.com') return res.status(400).json({ success: false, message: 'The PDF preview source is not supported.' })
     const delivery = await fetch(source, { signal: AbortSignal.timeout(15000) }).catch(() => null)
-    if (!delivery?.ok) return res.status(502).json({ success: false, message: 'Cloudinary is blocking PDF delivery. Enable “Allow delivery of PDF and ZIP files” in Cloudinary Security settings.' })
+    if (!delivery?.ok) return res.status(502).json({ success: false, message: 'Cloudinary is blocking this previously uploaded PDF. Enable PDF and ZIP delivery in Cloudinary Security settings, or re-upload the file to CampusLoop.' })
     const file = Buffer.from(await delivery.arrayBuffer())
     if (file.subarray(0, 5).toString() !== '%PDF-') return res.status(502).json({ success: false, message: 'Cloudinary did not return a valid PDF file.' })
     res.set({ 'Content-Type': 'application/pdf', 'Content-Disposition': 'inline', 'Cache-Control': 'private, max-age=300', 'Content-Length': String(file.length) })

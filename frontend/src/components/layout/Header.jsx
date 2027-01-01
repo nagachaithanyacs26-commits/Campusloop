@@ -1,7 +1,7 @@
 
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useAuth } from '@clerk/react';
+import { useAuth } from '../../context/AuthContext.jsx';
 import { useProfile } from '../../context/ProfileContext';
 import { getMyNotifications, markAllCampusNotificationsRead, markCampusNotificationRead } from '../../services/api';
 

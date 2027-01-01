@@ -8,7 +8,30 @@ const api = axios.create({
     ? `${window.location.origin}/api`
     : (import.meta.env.VITE_API_URL || 'http://localhost:5000/api'),
   headers: { 'Content-Type': 'application/json' },
+  withCredentials: true,
 })
+
+// Student sessions are stored in an HttpOnly cookie. Older page helpers still
+// pass Clerk-style tokens, so discard the empty placeholder and let the cookie
+// authenticate the request instead of sending `Bearer null`.
+api.interceptors.request.use((config) => {
+  const authorization = config.headers?.get?.('Authorization') || config.headers?.Authorization || config.headers?.authorization
+  if (typeof authorization === 'string' && /^Bearer\s+(?:null|undefined)$/i.test(authorization.trim())) {
+    if (typeof config.headers?.delete === 'function') config.headers.delete('Authorization')
+    else {
+      delete config.headers.Authorization
+      delete config.headers.authorization
+    }
+  }
+  return config
+})
+
+api.interceptors.response.use((response) => response, (error) => {
+  if (error.response?.status === 401) window.dispatchEvent(new Event('campusloop:unauthorized'))
+  return Promise.reject(error)
+})
+
+export const changePassword = async (passwords) => (await api.post('/auth/change-password', passwords)).data
 
 // PROFILE APIs
 export const getMyProfile = async (token) => {

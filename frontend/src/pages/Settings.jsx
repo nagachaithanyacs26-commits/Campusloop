@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
-import { useAuth, useClerk } from '@clerk/react'
+import { useNavigate } from 'react-router-dom'
+import { useAuth } from '../context/AuthContext.jsx'
 import { Bell, CalendarDays, Mail, Shield, LogOut, Save, BookOpen } from 'lucide-react'
 import toast from 'react-hot-toast'
-import { getMySettings, updateMySettings } from '../services/api'
+import { getMySettings, updateMySettings, changePassword } from '../services/api'
 
 const defaults = { emailNotifications: true, eventReminders: true, resourceUpdates: true, weeklyDigest: false, profileVisibility: 'campus' }
 const options = [
@@ -14,10 +15,13 @@ const options = [
 
 export default function Settings() {
   const { getToken } = useAuth()
-  const { signOut } = useClerk()
+  const { logout, updateUser } = useAuth()
+  const navigate = useNavigate()
   const [settings, setSettings] = useState(defaults)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
+  const [passwords, setPasswords] = useState({ currentPassword: '', newPassword: '', confirmPassword: '' })
+  const [passwordSaving, setPasswordSaving] = useState(false)
 
   useEffect(() => {
     let active = true
@@ -34,6 +38,13 @@ export default function Settings() {
   }
 
   const toggle = (key) => setSettings((current) => ({ ...current, [key]: !current[key] }))
+  const updatePasswordField = (key) => (event) => setPasswords((current) => ({ ...current, [key]: event.target.value }))
+  const savePassword = async (event) => {
+    event.preventDefault(); setPasswordSaving(true)
+    try { await changePassword(passwords); toast.success('Password updated. Sign in with your new password.'); updateUser(null); navigate('/login', { replace: true }) }
+    catch (error) { toast.error(error.response?.data?.message || 'Unable to update password.') }
+    finally { setPasswordSaving(false) }
+  }
 
   return <div className="mx-auto max-w-4xl space-y-7">
     <header><p className="mb-2 text-sm font-semibold uppercase tracking-wider text-indigo-600">YOUR ACCOUNT</p><h1 className="text-3xl font-bold tracking-tight text-slate-900">Settings</h1><p className="mt-2 text-slate-500">Manage your notifications, profile visibility, and account session.</p></header>
@@ -45,7 +56,8 @@ export default function Settings() {
         </div>
       </section>
       <section className="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6"><div className="flex items-start gap-3"><span className="rounded-xl bg-violet-50 p-2.5 text-violet-600"><Shield size={19}/></span><div className="flex-1"><h2 className="font-bold text-slate-900">Profile visibility</h2><p className="mt-1 text-sm text-slate-500">Control who can discover your campus profile.</p><select value={settings.profileVisibility} onChange={(event) => setSettings((current) => ({ ...current, profileVisibility: event.target.value }))} disabled={loading} className="mt-4 w-full max-w-sm rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm text-slate-700 outline-none focus:border-indigo-400"><option value="campus">Visible to campus members</option><option value="private">Private</option></select></div></div></section>
-      <div className="flex flex-col-reverse justify-between gap-3 sm:flex-row"><button type="button" onClick={() => signOut({ redirectUrl: '/login' })} className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-600 transition hover:bg-slate-50"><LogOut size={17}/>Sign out</button><button type="submit" disabled={loading || saving} className="inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"><Save size={17}/>{saving ? 'Saving…' : 'Save settings'}</button></div>
+      <div className="flex flex-col-reverse justify-between gap-3 sm:flex-row"><button type="button" onClick={async () => { await logout(); navigate('/login', { replace: true }) }} className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm font-semibold text-slate-600 transition hover:bg-slate-50"><LogOut size={17}/>Sign out</button><button type="submit" disabled={loading || saving} className="inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"><Save size={17}/>{saving ? 'Saving…' : 'Save settings'}</button></div>
     </form>
+    <form onSubmit={savePassword} className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 sm:p-6"><div><h2 className="font-bold text-slate-900">Change password</h2><p className="mt-1 text-sm text-slate-500">Use at least 10 characters and include a number.</p></div>{[['currentPassword', 'Current password'], ['newPassword', 'New password'], ['confirmPassword', 'Confirm new password']].map(([key, label]) => <label key={key} className="block text-sm font-semibold text-slate-700">{label}<input required minLength={key === 'currentPassword' ? undefined : 10} type="password" autoComplete={key === 'currentPassword' ? 'current-password' : 'new-password'} value={passwords[key]} onChange={updatePasswordField(key)} className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-3 outline-none focus:border-indigo-500" /></label>)}<button disabled={passwordSaving} className="rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-white disabled:opacity-60">{passwordSaving ? 'Updating…' : 'Update password'}</button></form>
   </div>
 }

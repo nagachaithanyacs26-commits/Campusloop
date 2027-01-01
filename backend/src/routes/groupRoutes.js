@@ -1,14 +1,14 @@
 import express from 'express'
-import clerkAuth from '../middleware/clerkAuth.js'
+import authMiddleware from '../middleware/authMiddleware.js'
 import { listGroups, createGroup, toggleGroupMembership, toggleSavedGroup, reviewGroupJoinRequest, removeGroupMember, listGroupActivities, createGroupActivity, updateGroupActivity } from '../controllers/groupController.js'
 const router = express.Router()
 router.get('/', listGroups)
-router.post('/', clerkAuth, createGroup)
-router.patch('/:id/save', clerkAuth, toggleSavedGroup)
-router.patch('/:id/membership', clerkAuth, toggleGroupMembership)
-router.patch('/:id/requests', clerkAuth, reviewGroupJoinRequest)
-router.delete('/:id/members/:memberId', clerkAuth, removeGroupMember)
-router.get('/:id/activities', clerkAuth, listGroupActivities)
-router.post('/:id/activities', clerkAuth, createGroupActivity)
-router.patch('/:id/activities/:activityId', clerkAuth, updateGroupActivity)
+router.post('/', authMiddleware, createGroup)
+router.patch('/:id/save', authMiddleware, toggleSavedGroup)
+router.patch('/:id/membership', authMiddleware, toggleGroupMembership)
+router.patch('/:id/requests', authMiddleware, reviewGroupJoinRequest)
+router.delete('/:id/members/:memberId', authMiddleware, removeGroupMember)
+router.get('/:id/activities', authMiddleware, listGroupActivities)
+router.post('/:id/activities', authMiddleware, createGroupActivity)
+router.patch('/:id/activities/:activityId', authMiddleware, updateGroupActivity)
 export default router

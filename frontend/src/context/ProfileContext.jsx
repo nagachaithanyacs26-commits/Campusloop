@@ -6,7 +6,7 @@ import {
   useCallback,
 } from 'react'
 
-import { useAuth, useUser } from '@clerk/react'
+import { useAuth } from './AuthContext.jsx'
 import { getMyProfile, updateMyProfile } from '../services/api'
 
 const ProfileContext = createContext(null)
@@ -31,8 +31,7 @@ const defaultProfile = {
 }
 
 export function ProfileProvider({ children }) {
-  const { isLoaded, isSignedIn, getToken } = useAuth()
-  const { user } = useUser()
+  const { isLoaded, isSignedIn, user } = useAuth()
 
   const [profile, setProfile] = useState(defaultProfile)
   const [profileLoading, setProfileLoading] = useState(true)
@@ -53,23 +52,14 @@ export function ProfileProvider({ children }) {
       setProfileLoading(true)
       setProfileError(null)
 
-      const token = await getToken()
-
-      if (!token) {
-        throw new Error('Unable to get authentication token.')
-      }
-
-      const response = await getMyProfile(token)
+      const response = await getMyProfile()
       const mongoUser = response.user || {}
 
       setProfile({
         ...defaultProfile,
         ...mongoUser,
-        name: mongoUser.name || user?.fullName || '',
-        email:
-          mongoUser.email ||
-          user?.primaryEmailAddress?.emailAddress ||
-          '',
+        name: mongoUser.name || user?.name || '',
+        email: mongoUser.email || user?.email || '',
         skills: mongoUser.skills || [],
         interests: mongoUser.interests || [],
       })
@@ -84,7 +74,7 @@ export function ProfileProvider({ children }) {
     } finally {
       setProfileLoading(false)
     }
-  }, [isLoaded, isSignedIn, getToken, user])
+  }, [isLoaded, isSignedIn, user])
 
   useEffect(() => {
     refreshProfile()
@@ -92,13 +82,7 @@ export function ProfileProvider({ children }) {
 
   // Save profile to MongoDB
   const saveProfile = async (profileData) => {
-    const token = await getToken()
-
-    if (!token) {
-      throw new Error('Authentication token is unavailable.')
-    }
-
-    const response = await updateMyProfile(profileData, token)
+    const response = await updateMyProfile(profileData)
 
     if (!response.user) {
       throw new Error('The server did not return the updated profile.')

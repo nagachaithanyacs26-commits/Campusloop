@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { useAuth } from '@clerk/react'
+import { useAuth } from '../context/AuthContext.jsx'
 import {
   ArrowRight, Bookmark, CalendarDays, Clock3, FileText, Flag, Flame, GraduationCap,
   Heart, Megaphone, MessageCircle, MoreHorizontal, Pencil, Plus, RefreshCw,
@@ -156,7 +156,7 @@ function FeedPost({ post, onLike, onComment, onReaction, onBookmark, onPollVote,
 }
 
 export default function CampusFeed() {
-  const { getToken, userId } = useAuth()
+  const { getToken, isSignedIn, userId } = useAuth()
   const [posts, setPosts] = useState([])
   const [events, setEvents] = useState([])
   const [groups, setGroups] = useState([])
@@ -247,19 +247,19 @@ export default function CampusFeed() {
 
   useEffect(() => {
     let active = true
-    Promise.allSettled([getEvents(), getStudyGroups(), getToken()]).then(async ([eventResult, groupResult, tokenResult]) => {
+    Promise.allSettled([getEvents(), getStudyGroups()]).then(async ([eventResult, groupResult]) => {
       if (!active) return
       setEvents(eventResult.status === 'fulfilled' ? eventResult.value.events || [] : [])
       setGroups(groupResult.status === 'fulfilled' ? groupResult.value.groups || [] : [])
-      if (tokenResult.status === 'fulfilled' && tokenResult.value) {
-        const [studentResult, followingResult] = await Promise.allSettled([getCampusStudents(tokenResult.value, { limit: 5 }), getMyFollowing(tokenResult.value)])
+      if (isSignedIn) {
+        const [studentResult, followingResult] = await Promise.allSettled([getCampusStudents(null, { limit: 5 }), getMyFollowing(null)])
         if (!active) return
         setStudents(studentResult.status === 'fulfilled' ? studentResult.value.students || [] : [])
         setFollowingIds(followingResult.status === 'fulfilled' ? followingResult.value.following || [] : [])
       }
     })
     return () => { active = false }
-  }, [getToken])
+  }, [isSignedIn])
 
   const filteredPosts = posts
   const postCategories = useMemo(() => [...new Set([...categories.filter((item) => item.value !== 'All Posts').map((item) => item.value), ...posts.map((post) => post.category).filter(Boolean)])], [posts])

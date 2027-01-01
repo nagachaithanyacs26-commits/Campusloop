@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { useAuth } from '@clerk/react'
+import { useAuth } from '../context/AuthContext.jsx'
 import { ArrowLeft, ArrowUpRight, BookOpen, Heart, LoaderCircle, UserRound, Users } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { getCampusStudent, toggleStudentFollow } from '../services/api'

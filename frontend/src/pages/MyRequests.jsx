@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { useAuth } from '@clerk/react'
+import { useAuth } from '../context/AuthContext.jsx'
 import { ArrowDownLeft, ArrowUpRight, Check, CheckCheck, Clock3, ExternalLink, History, LoaderCircle, MessageCircle, Package, RefreshCw, Search, X } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { getMyResourceRequests, updateResourceRequestStatus } from '../services/api'
@@ -35,7 +35,6 @@ export default function MyRequests() {
       if (quiet) setRefreshing(true)
       else setLoading(true)
       const token = await getToken()
-      if (!token) { toast.error('Please sign in again.'); return }
       const response = await getMyResourceRequests(token)
       if (response.success) {
         setSentRequests(response.sentRequests || [])
@@ -76,7 +75,6 @@ export default function MyRequests() {
     try {
       setUpdatingId(request._id)
       const token = await getToken()
-      if (!token) { toast.error('Please sign in again.'); return }
       let extra = {}
       if (status === 'Approved' && ['Borrow', 'For Borrowing'].includes(request.requestType || request.resourceId?.type)) {
         const answer = window.prompt('How many days should the student borrow this resource? (1–365)', String(request.durationDays || 7))

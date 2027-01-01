@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { useAuth } from '@clerk/react'
+import { useAuth } from '../context/AuthContext.jsx'
+import { useSearchParams } from 'react-router-dom'
 import CustomOptionSelect from '../components/CustomOptionSelect'
 import { resolveCustomOption } from '../utils/customOptions'
 import { getEvents, createEvent, toggleEventRegistration } from '../services/api'
@@ -58,9 +59,11 @@ function Detail({ icon: Icon, title, value }) {
 
 export default function Events() {
   const { getToken } = useAuth()
+  const [searchParams] = useSearchParams()
   const [events, setEvents] = useState([])
   const [createdEvents, setCreatedEvents] = useState([])
   const [search, setSearch] = useState('')
+  useEffect(() => { setSearch(searchParams.get('search') || '') }, [searchParams])
   const [category, setCategory] = useState('All Events')
   const [period, setPeriod] = useState('All dates')
   const [sort, setSort] = useState('Upcoming first')

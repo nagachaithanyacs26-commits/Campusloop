@@ -1,4 +1,4 @@
-import { getAuth } from '@clerk/express'
+import { getAuth } from '../utils/getAuth.js'
 import mongoose from 'mongoose'
 import Resource from '../models/Resource.js'
 import User from '../models/User.js'
@@ -167,7 +167,7 @@ export const updateResource = async (req, res, next) => {
       },
       updates,
       {
-        new: true,
+        returnDocument: 'after',
         runValidators: true,
       },
     )

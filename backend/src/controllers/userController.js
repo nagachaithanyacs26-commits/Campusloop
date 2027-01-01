@@ -14,7 +14,7 @@ export const getMySettings = async (req, res, next) => {
     const user = await User.findOneAndUpdate(
       { clerkId: req.auth.userId },
       { $setOnInsert: { clerkId: req.auth.userId } },
-      { new: true, upsert: true, setDefaultsOnInsert: true },
+      { returnDocument: 'after', upsert: true, setDefaultsOnInsert: true },
     ).select('settings')
     res.json({ success: true, settings: { ...defaultSettings, ...(user.settings?.toObject?.() || user.settings || {}) } })
   } catch (error) { next(error) }
@@ -37,7 +37,7 @@ export const updateMySettings = async (req, res, next) => {
     const user = await User.findOneAndUpdate(
       { clerkId: req.auth.userId },
       { $set: updates, $setOnInsert: { clerkId: req.auth.userId } },
-      { new: true, upsert: true, runValidators: true, setDefaultsOnInsert: true },
+      { returnDocument: 'after', upsert: true, runValidators: true, setDefaultsOnInsert: true },
     ).select('settings')
     res.json({ success: true, message: 'Settings saved.', settings: { ...defaultSettings, ...(user.settings?.toObject?.() || user.settings || {}) } })
   } catch (error) { next(error) }
@@ -112,7 +112,7 @@ export const updateMyProfile = async (req, res) => {
         $setOnInsert: { clerkId },
       },
       {
-        new: true,
+        returnDocument: 'after',
         upsert: true,
         runValidators: true,
         setDefaultsOnInsert: true,

@@ -12,10 +12,8 @@ services:
         value: "10000"
       - key: MONGODB_URI
         sync: false
-      - key: CLERK_PUBLISHABLE_KEY
-        sync: false
-      - key: CLERK_SECRET_KEY
-        sync: false
+      - key: JWT_SECRET
+        generateValue: true
       - key: ADMIN_EMAIL
         sync: false
       - key: ADMIN_PASSWORD
@@ -26,5 +24,3 @@ services:
         value: https://campus-loop-klhn.onrender.com
       - key: VITE_API_URL
         value: https://campus-loop-klhn.onrender.com/api
-      - key: VITE_CLERK_PUBLISHABLE_KEY
-        sync: false

@@ -1,6 +1,6 @@
 import express from 'express'
 
-import clerkAuth from '../middleware/clerkAuth.js'
+import authMiddleware from '../middleware/authMiddleware.js'
 
 import {
   getResources,
@@ -15,12 +15,12 @@ const router = express.Router()
 router.get('/', getResources)
 
 // Add a resource (login required)
-router.post('/', clerkAuth, createResource)
+router.post('/', authMiddleware, createResource)
 
 // Update a resource (login required)
-router.put('/:id', clerkAuth, updateResource)
+router.put('/:id', authMiddleware, updateResource)
 
 // Delete a resource (login required)
-router.delete('/:id', clerkAuth, deleteResource)
+router.delete('/:id', authMiddleware, deleteResource)
 
 export default router

@@ -1,7 +1,7 @@
 
 import express from 'express'
 import cors from 'cors'
-import { clerkMiddleware } from '@clerk/express'
+import cookieParser from 'cookie-parser'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -19,6 +19,8 @@ import messageRoutes from './routes/messageRoutes.js'
 import bookingRoutes from './routes/bookingRoutes.js'
 import lostFoundRoutes from './routes/lostFoundRoutes.js'
 import notificationRoutes from './routes/notificationRoutes.js'
+import authRoutes from './routes/authRoutes.js'
+import { optionalAuthMiddleware } from './middleware/authMiddleware.js'
 
 // Admin routes
 import adminAuthRoutes from './routes/adminAuthRoutes.js'
@@ -32,18 +34,22 @@ const frontendDist = path.resolve(currentDir, '../../frontend/dist')
 
 // ---------------- MIDDLEWARE ----------------
 
-app.use(
-  cors({
-    origin: process.env.CLIENT_URL || 'http://localhost:5173',
-    credentials: true,
-  })
-)
+const configuredOrigins = (process.env.CLIENT_URL || 'http://localhost:5173').split(',').map((origin) => origin.trim()).filter(Boolean)
+app.use(cors({ origin: (origin, callback) => !origin || configuredOrigins.includes(origin) ? callback(null, true) : callback(new Error('Origin is not allowed by CORS')), credentials: true }))
 
 app.use(express.json({ limit: '10mb' }))
 app.use(express.urlencoded({ extended: true }))
-
-// Clerk middleware
-app.use(clerkMiddleware())
+app.use(cookieParser())
+app.use(optionalAuthMiddleware)
+const allowedOrigins = new Set(configuredOrigins)
+app.use((req, res, next) => {
+  const origin = req.get('origin')
+  const unsafe = !['GET', 'HEAD', 'OPTIONS'].includes(req.method)
+  if (unsafe && origin && !allowedOrigins.has(origin)) {
+    return res.status(403).json({ success: false, message: 'Request origin is not allowed.' })
+  }
+  next()
+})
 
 // Let the SPA own browser routes (including /) in production. API routes below
 // still fall through to their handlers because they are not static files.
@@ -64,6 +70,7 @@ app.get('/', (req, res) => {
 // ---------------- STUDENT API ROUTES ----------------
 
 app.use('/api/health', healthRoutes)
+app.use('/api/auth', authRoutes)
 app.use('/api/users', userRoutes)
 app.use('/api/resources', resourceRoutes)
 app.use('/api/resource-requests', resourceRequestRoutes)
@@ -88,8 +95,6 @@ app.use('/api/admin/resources', adminResourceRoutes)
 app.use('/api/admin', adminOperationsRoutes)
 
 // Serve the frontend and its client-side routes before the API 404 handler.
-// Clerk redirects to URLs such as /login/#/sso-callback after OAuth; the hash
-// is browser-only, but the server still must return index.html for /login.
 if (process.env.NODE_ENV === 'production') {
   app.get('/*path', (req, res, next) => {
     if (req.path.startsWith('/api/')) return next()

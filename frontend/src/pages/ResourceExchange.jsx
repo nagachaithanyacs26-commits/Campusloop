@@ -1,5 +1,5 @@
-﻿import { useEffect, useMemo, useState } from 'react'
-import { useAuth } from '@clerk/react'
+import { useEffect, useMemo, useState } from 'react'
+import { useAuth } from '../context/AuthContext.jsx'
 import { Link, useSearchParams } from 'react-router-dom'
 import {
   Search,
@@ -50,6 +50,7 @@ export default function ResourceExchange() {
   const [searchParams] = useSearchParams()
 
   const [search, setSearch] = useState('')
+  useEffect(() => { setSearch(searchParams.get('search') || '') }, [searchParams])
   const [category, setCategory] = useState('All')
   const [type, setType] = useState('All')
   const [showForm, setShowForm] = useState(false)
@@ -165,11 +166,6 @@ export default function ResourceExchange() {
 
       const token = await getToken()
 
-      if (!token) {
-        toast.error('Please sign in again.')
-        return
-      }
-
       const response = await createResource(
         {
           title,
@@ -243,11 +239,6 @@ export default function ResourceExchange() {
       setRequestingId(resourceId)
 
       const token = await getToken()
-
-      if (!token) {
-        toast.error('Please sign in again.')
-        return
-      }
 
       const response = await createResourceRequest(
         {

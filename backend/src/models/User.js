@@ -5,10 +5,23 @@ const userSchema = new mongoose.Schema(
   {
     clerkId: {
       type: String,
-      required: true,
+      required: false,
       unique: true,
-      index: true,
+      sparse: true,
     },
+
+    passwordHash: { type: String, select: false },
+    tokenVersion: { type: Number, default: 0, select: false },
+    passwordResetTokenHash: { type: String, select: false },
+    passwordResetExpiresAt: { type: Date, select: false },
+    // Missing means a legacy account created before email OTP existed. New
+    // registration explicitly stores false and requires verification.
+    emailVerified: { type: Boolean },
+    emailVerificationOTPHash: { type: String, select: false },
+    emailVerificationExpiresAt: { type: Date, select: false },
+    emailVerificationAttempts: { type: Number, default: 0, select: false },
+    emailVerificationLastSentAt: { type: Date, select: false },
+    passwordChangedAt: { type: Date, select: false },
 
     name: {
       type: String,
@@ -23,9 +36,10 @@ const userSchema = new mongoose.Schema(
 
     email: {
       type: String,
-      default: '',
       lowercase: true,
       trim: true,
+      unique: true,
+      sparse: true,
     },
 
     phone: {

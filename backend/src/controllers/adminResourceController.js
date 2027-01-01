@@ -123,7 +123,7 @@ export const updateAdminResourceStatus = async (req, res, next) => {
     const resource = await Resource.findByIdAndUpdate(
       id,
       { status },
-      { new: true, runValidators: true }
+      { returnDocument: 'after', runValidators: true }
     )
 
     if (!resource) {

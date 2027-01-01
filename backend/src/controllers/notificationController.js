@@ -21,7 +21,7 @@ export const markNotificationRead = async (req, res, next) => {
     const notification = await Notification.findOneAndUpdate(
       { _id: req.params.id, userId: req.auth.userId },
       { $set: { readAt: new Date() } },
-      { new: true },
+      { returnDocument: 'after' },
     ).lean()
     if (!notification) return res.status(404).json({ success: false, message: 'Notification not found.' })
     return res.json({ success: true, notification })

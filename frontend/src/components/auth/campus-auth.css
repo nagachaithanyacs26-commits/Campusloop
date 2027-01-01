@@ -108,21 +108,6 @@
   font-weight: 650;
 }
 
-.campus-clerk-root,
-.campus-clerk-card-box,
-.campus-clerk-card { width: 100%; }
-.campus-clerk-card-box,
-.campus-clerk-card { border: 0 !important; background: transparent !important; box-shadow: none !important; }
-.campus-clerk-label { color: #46536c !important; }
-.campus-clerk-input { min-height: 50px; border: 1px solid #d5ddec !important; border-radius: 12px !important; background: white !important; color: #18233b !important; }
-.campus-clerk-input:focus { border-color: #6388ec !important; box-shadow: 0 0 0 3px rgba(55, 105, 231, .12) !important; }
-.campus-clerk-primary { min-height: 50px; border-radius: 12px !important; background: linear-gradient(110deg, #225be8, #4d69d9 72%, #ed7628) !important; box-shadow: none !important; }
-.campus-clerk-primary:hover { filter: brightness(1.05); }
-.campus-clerk-social { min-height: 48px; border-color: #d5ddec !important; border-radius: 12px !important; background: white !important; color: #33415d !important; }
-.campus-clerk-divider { color: #8b97ac !important; }
-.campus-clerk-divider-line { background: #dce2ed !important; }
-.campus-clerk-footer { display: none !important; }
-
 .campus-auth-admin-link {
   display: flex;
   align-items: center;

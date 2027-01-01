@@ -1,7 +1,7 @@
 
 import express from 'express'
 
-import clerkAuth from '../middleware/clerkAuth.js'
+import authMiddleware from '../middleware/authMiddleware.js'
 
 import {
   getMyProfile,
@@ -13,15 +13,15 @@ import { getCampusStudent, getCampusStudents, getMyFollowing, toggleFollowStuden
 
 const router = express.Router()
 
-router.get('/students', clerkAuth, getCampusStudents)
-router.get('/students/me/following', clerkAuth, getMyFollowing)
-router.get('/students/:clerkId', clerkAuth, getCampusStudent)
-router.patch('/students/:clerkId/follow', clerkAuth, toggleFollowStudent)
+router.get('/students', authMiddleware, getCampusStudents)
+router.get('/students/me/following', authMiddleware, getMyFollowing)
+router.get('/students/:clerkId', authMiddleware, getCampusStudent)
+router.patch('/students/:clerkId/follow', authMiddleware, toggleFollowStudent)
 
-router.get('/me', clerkAuth, getMyProfile)
+router.get('/me', authMiddleware, getMyProfile)
 
-router.put('/me', clerkAuth, updateMyProfile)
-router.get('/settings', clerkAuth, getMySettings)
-router.put('/settings', clerkAuth, updateMySettings)
+router.put('/me', authMiddleware, updateMyProfile)
+router.get('/settings', authMiddleware, getMySettings)
+router.put('/settings', authMiddleware, updateMySettings)
 
 export default router

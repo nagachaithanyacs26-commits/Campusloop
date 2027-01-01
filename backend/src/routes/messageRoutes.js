@@ -1,9 +1,9 @@
 import express from 'express'
-import clerkAuth from '../middleware/clerkAuth.js'
+import authMiddleware from '../middleware/authMiddleware.js'
 import { listConversations, getConversation, sendMessage } from '../controllers/messageController.js'
 
 const router = express.Router()
-router.use(clerkAuth)
+router.use(authMiddleware)
 router.get('/', listConversations)
 router.get('/:userId', getConversation)
 router.post('/:userId', sendMessage)

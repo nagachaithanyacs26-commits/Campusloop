@@ -135,7 +135,7 @@ export const reviewAdminEvent = async (req, res, next) => {
     const { status, reviewNote = '' } = req.body
     if (!['Approved', 'Rejected', 'Pending'].includes(status)) return res.status(400).json({ success: false, message: 'Choose Approved, Rejected or Pending.' })
     if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ success: false, message: 'Invalid event ID.' })
-    const event = await Event.findByIdAndUpdate(req.params.id, { status, reviewNote, reviewedAt: new Date() }, { new: true, runValidators: true })
+    const event = await Event.findByIdAndUpdate(req.params.id, { status, reviewNote, reviewedAt: new Date() }, { returnDocument: 'after', runValidators: true })
     if (!event) return res.status(404).json({ success: false, message: 'Event not found.' })
     await audit(req, `${status} an event`, 'event', event._id, event.title, reviewNote)
     return res.json({ success: true, event })
@@ -180,7 +180,7 @@ export const reviewBooking = async (req, res, next) => {
     const { status, reviewNote = '' } = req.body
     if (!['Approved', 'Rejected'].includes(status)) return res.status(400).json({ success: false, message: 'Choose Approved or Rejected.' })
     if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ success: false, message: 'Invalid booking ID.' })
-    const booking = await Booking.findOneAndUpdate({ _id: req.params.id, status: 'Pending' }, { status, reviewNote, reviewedAt: new Date() }, { new: true })
+    const booking = await Booking.findOneAndUpdate({ _id: req.params.id, status: 'Pending' }, { status, reviewNote, reviewedAt: new Date() }, { returnDocument: 'after' })
     if (!booking) return res.status(404).json({ success: false, message: 'Pending booking not found.' })
     await audit(req, `${status} a facility booking`, 'booking', booking._id, booking.facility, reviewNote)
     return res.json({ success: true, booking })
@@ -192,7 +192,7 @@ export const reviewPermission = async (req, res, next) => {
     const { status, reviewNote = '' } = req.body
     if (!['Approved', 'Rejected'].includes(status)) return res.status(400).json({ success: false, message: 'Choose Approved or Rejected.' })
     if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ success: false, message: 'Invalid request ID.' })
-    const item = await PermissionRequest.findOneAndUpdate({ _id: req.params.id, status: 'Pending' }, { status, reviewNote, reviewedAt: new Date() }, { new: true })
+    const item = await PermissionRequest.findOneAndUpdate({ _id: req.params.id, status: 'Pending' }, { status, reviewNote, reviewedAt: new Date() }, { returnDocument: 'after' })
     if (!item) return res.status(404).json({ success: false, message: 'Pending permission request not found.' })
     await audit(req, `${status} a permission request`, 'permission', item._id, item.permissionType, reviewNote)
     return res.json({ success: true, request: item })
@@ -204,7 +204,7 @@ export const reviewResourceRequest = async (req, res, next) => {
     const { status } = req.body
     if (!['Approved', 'Rejected'].includes(status)) return res.status(400).json({ success: false, message: 'Choose Approved or Rejected.' })
     if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ success: false, message: 'Invalid request ID.' })
-    const request = await ResourceRequest.findOneAndUpdate({ _id: req.params.id, status: 'Pending' }, { status }, { new: true }).populate('resourceId')
+    const request = await ResourceRequest.findOneAndUpdate({ _id: req.params.id, status: 'Pending' }, { status }, { returnDocument: 'after' }).populate('resourceId')
     if (!request) return res.status(404).json({ success: false, message: 'Pending resource request not found.' })
     await audit(req, `${status} a resource request`, 'resource request', request._id, request.resourceId?.title || '')
     return res.json({ success: true, request })
@@ -233,7 +233,7 @@ export const updateLostFound = async (req, res, next) => {
   try {
     if (!['Open', 'Resolved'].includes(req.body.status)) return res.status(400).json({ success: false, message: 'Choose Open or Resolved.' })
     if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ success: false, message: 'Invalid listing ID.' })
-    const item = await LostFoundItem.findByIdAndUpdate(req.params.id, { status: req.body.status }, { new: true, runValidators: true })
+    const item = await LostFoundItem.findByIdAndUpdate(req.params.id, { status: req.body.status }, { returnDocument: 'after', runValidators: true })
     if (!item) return res.status(404).json({ success: false, message: 'Listing not found.' })
     await audit(req, `Marked a lost-and-found listing ${item.status.toLowerCase()}`, 'lost-and-found', item._id, item.title)
     return res.json({ success: true, item })
@@ -393,7 +393,7 @@ export const updateAdminReport = async (req, res, next) => {
     const { status, resolution = '' } = req.body
     if (!['Open', 'In review', 'Resolved', 'Dismissed'].includes(status)) return res.status(400).json({ success: false, message: 'Choose a valid report status.' })
     if (!mongoose.isValidObjectId(req.params.id)) return res.status(400).json({ success: false, message: 'Invalid report ID.' })
-    const report = await Report.findByIdAndUpdate(req.params.id, { status, resolution, reviewedAt: new Date() }, { new: true, runValidators: true })
+    const report = await Report.findByIdAndUpdate(req.params.id, { status, resolution, reviewedAt: new Date() }, { returnDocument: 'after', runValidators: true })
     if (!report) return res.status(404).json({ success: false, message: 'Report not found.' })
     await audit(req, `Marked a report ${status.toLowerCase()}`, 'report', report._id, report.subject, resolution)
     return res.json({ success: true, report })
