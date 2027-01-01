@@ -1,12 +1,17 @@
 import axios from 'axios'
 
+const configuredApiUrl = import.meta.env.VITE_API_URL?.trim()
+const defaultApiOrigin = import.meta.env.PROD
+  ? window.location.origin
+  : 'http://localhost:5000'
+const normalizedApiBaseURL = (configuredApiUrl || defaultApiOrigin)
+  .replace(/\/+$/, '')
+  .replace(/(?:\/api)+$/i, '') + '/api'
+
 const api = axios.create({
-  // Production serves the frontend and API from the same Render service.
-  // Ignore stale VITE_API_URL values from older deployments so admin sessions
-  // and login requests always reach the backend serving this page.
-  baseURL: import.meta.env.PROD
-    ? `${window.location.origin}/api`
-    : (import.meta.env.VITE_API_URL || 'http://localhost:5000/api'),
+  // VITE_API_URL is injected at build time. Set it to the backend's /api URL
+  // when the frontend and API are deployed as separate Render services.
+  baseURL: normalizedApiBaseURL,
   headers: { 'Content-Type': 'application/json' },
   withCredentials: true,
 })

@@ -23,4 +23,4 @@ services:
       - key: CLIENT_URL
         value: https://campus-loop-klhn.onrender.com
       - key: VITE_API_URL
-        value: https://campus-loop-klhn.onrender.com/api
+        value: https://campusloop-3ft1.onrender.com/api
