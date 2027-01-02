@@ -1,20 +1,18 @@
 import axios from 'axios'
 
 const configuredApiUrl = import.meta.env.VITE_API_URL?.trim()
-// Production is deliberately same-origin: Render's tenant subdomains are
-// separate sites, so a backend-hosted cookie becomes third-party from the
-// frontend service and can be blocked by Chrome. VITE_API_URL remains useful
-// for local development only.
+// Render's frontend and API are separate services. Use the configured backend
+// origin in production so API paths resolve to the service that owns them.
 const apiOrigin = import.meta.env.PROD
-  ? window.location.origin
+  ? configuredApiUrl || 'https://campusloop-3ft1.onrender.com'
   : configuredApiUrl || 'http://localhost:5000'
 const normalizedApiBaseURL = apiOrigin
   .replace(/\/+$/, '')
   .replace(/(?:\/api)+$/i, '') + '/api'
 
 const api = axios.create({
-  // Keep all student auth and API requests on this client and origin so the
-  // HttpOnly session cookie is sent on login, refresh, and profile requests.
+  // All API calls, including login and session refresh, share credentialed
+  // requests so browsers can send the HttpOnly session cookie.
   baseURL: normalizedApiBaseURL,
   headers: { 'Content-Type': 'application/json' },
   withCredentials: true,

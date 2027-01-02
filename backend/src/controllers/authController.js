@@ -5,10 +5,27 @@ import User from '../models/User.js'
 import { getSmtpConfig, sendPasswordResetEmail, sendVerificationEmail } from '../services/emailService.js'
 
 const cookieName = 'campusloop_session'
-const cookieOptions = () => ({ httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', path: '/', maxAge: 7 * 24 * 60 * 60 * 1000 })
+const isProduction = () => process.env.NODE_ENV === 'production'
+const cookieBaseOptions = () => ({
+  httpOnly: true,
+  secure: isProduction(),
+  sameSite: isProduction() ? 'none' : 'lax',
+  path: '/',
+})
+const cookieOptions = () => ({
+  ...cookieBaseOptions(),
+  ...(isProduction() ? { partitioned: true } : {}),
+  maxAge: 7 * 24 * 60 * 60 * 1000,
+})
+const clearSessionCookies = (res) => {
+  // Remove any legacy unpartitioned session and the CHIPS cookie consistently.
+  res.clearCookie(cookieName, cookieBaseOptions())
+  if (isProduction()) res.clearCookie(cookieName, { ...cookieBaseOptions(), partitioned: true })
+}
 const safeUser = (user) => ({ _id: user._id, id: user.clerkId || user._id.toString(), name: user.name, email: user.email, headline: user.headline, avatar: user.avatar, college: user.college, department: user.department, course: user.course, year: user.year })
 const setSession = (res, user) => {
   const token = jwt.sign({ ver: user.tokenVersion || 0 }, process.env.JWT_SECRET, { subject: user._id.toString(), expiresIn: '7d', algorithm: 'HS256' })
+  clearSessionCookies(res)
   res.cookie(cookieName, token, cookieOptions())
 }
 const validEmail = (email) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
@@ -110,7 +127,7 @@ export async function login(req, res, next) {
 export function me(req, res) { return res.json({ success: true, authenticated: Boolean(req.user), user: req.user ? safeUser(req.user) : null }) }
 export async function logout(req, res) {
   if (req.user) await User.updateOne({ _id: req.user._id }, { $inc: { tokenVersion: 1 } })
-  res.clearCookie(cookieName, { ...cookieOptions(), maxAge: undefined })
+  clearSessionCookies(res)
   return res.json({ success: true })
 }
 
@@ -124,7 +141,7 @@ export async function changePassword(req, res, next) {
     user.tokenVersion += 1
     user.passwordChangedAt = new Date()
     await user.save()
-    res.clearCookie(cookieName, { ...cookieOptions(), maxAge: undefined })
+    clearSessionCookies(res)
     return res.json({ success: true, message: 'Password updated. Please sign in again.' })
   } catch (error) { next(error) }
 }
