@@ -21,6 +21,8 @@ services:
         generateValue: true
       - key: CLIENT_URL
         value: https://campus-loop-klhn.onrender.com
+      - key: AUTH_DIAGNOSTICS
+        value: "true"
 
   - type: static
     name: campus-loop-klhn
