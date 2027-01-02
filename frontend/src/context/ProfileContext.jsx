@@ -48,6 +48,11 @@ export function ProfileProvider({ children }) {
       return
     }
 
+    // The auth state can be invalidated while this effect is queued (for
+    // example, when an expired cookie is rejected by the API). Avoid starting
+    // a protected profile request after the user has already signed out.
+    if (!user) return
+
     try {
       setProfileLoading(true)
       setProfileError(null)
@@ -64,6 +69,12 @@ export function ProfileProvider({ children }) {
         interests: mongoUser.interests || [],
       })
     } catch (error) {
+      if (error.response?.status === 401) {
+        setProfile(defaultProfile)
+        setProfileError(null)
+        return
+      }
+
       console.error('Profile loading error:', error)
 
       setProfileError(

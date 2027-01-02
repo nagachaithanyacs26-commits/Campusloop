@@ -1,15 +1,14 @@
 services:
   - type: web
-    name: campusloop
+    name: campusloop-3ft1
     runtime: node
-    buildCommand: npm ci --prefix backend && npm ci --prefix frontend && npm run build --prefix frontend
+    rootDir: backend
+    buildCommand: npm ci
     startCommand: npm start
     healthCheckPath: /api/health/
     envVars:
       - key: NODE_ENV
         value: production
-      - key: PORT
-        value: "10000"
       - key: MONGODB_URI
         sync: false
       - key: JWT_SECRET
@@ -22,5 +21,16 @@ services:
         generateValue: true
       - key: CLIENT_URL
         value: https://campus-loop-klhn.onrender.com
+
+  - type: static
+    name: campus-loop-klhn
+    rootDir: frontend
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    envVars:
       - key: VITE_API_URL
         value: https://campusloop-3ft1.onrender.com/api
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
