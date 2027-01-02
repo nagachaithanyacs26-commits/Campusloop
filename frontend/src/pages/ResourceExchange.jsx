@@ -577,7 +577,7 @@ export default function ResourceExchange() {
                   </div>
 
                   <button type="button" onClick={() => setDetailResource(resource)} className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl border border-indigo-200 py-2.5 text-sm font-semibold text-indigo-700 hover:bg-indigo-50"><Eye size={15} />View details</button>
-                  <Link to="/messages" className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-50"><MessageCircle size={15} />Contact owner</Link>
+                  <Link to={`/messages?resource=${encodeURIComponent(resource._id)}`} className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-50"><MessageCircle size={15} />Contact owner</Link>
                   <button
                     type="button"
                     disabled={

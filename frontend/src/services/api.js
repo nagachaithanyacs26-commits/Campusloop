@@ -221,6 +221,7 @@ export const getStudyGroupActivities = async (id, token) => (await api.get(`/gro
 export const createStudyGroupActivity = async (id, data, token) => (await api.post(`/groups/${id}/activities`, data, { headers: { Authorization: `Bearer ${token}` } })).data
 export const updateStudyGroupActivity = async (id, activityId, data, token) => (await api.patch(`/groups/${id}/activities/${activityId}`, data, { headers: { Authorization: `Bearer ${token}` } })).data
 export const getConversations = async (token) => (await api.get('/messages', { headers: { Authorization: `Bearer ${token}` } })).data
+export const startConversation = async (recipient) => (await api.post('/messages/conversations', recipient)).data
 export const getConversationMessages = async (userId, token) => (await api.get(`/messages/${userId}`, { headers: { Authorization: `Bearer ${token}` } })).data
 export const sendDirectMessage = async (userId, text, token) => (await api.post(`/messages/${userId}`, { text }, { headers: { Authorization: `Bearer ${token}` } })).data
 export const getLostFoundItems = async (token) => (await api.get('/lost-found', { headers: { Authorization: `Bearer ${token}` } })).data

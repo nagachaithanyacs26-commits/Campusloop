@@ -2,7 +2,7 @@
 import { useState, useRef, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext.jsx';
-import { getConversations, getConversationMessages, sendDirectMessage } from '../services/api';
+import { getConversations, startConversation as startDirectConversation, getConversationMessages, sendDirectMessage } from '../services/api';
 import toast from 'react-hot-toast';
 import {
   Search,
@@ -18,6 +18,12 @@ import {
   Users,
 } from 'lucide-react';
 
+function formatMessageTime(value) {
+  if (!value) return '';
+  const date = new Date(value);
+  return Number.isNaN(date.getTime()) ? value : date.toLocaleString([], { dateStyle: 'short', timeStyle: 'short' });
+}
+
 function Messages() {
   const { getToken } = useAuth();
   const [searchParams] = useSearchParams();
@@ -26,6 +32,9 @@ function Messages() {
   const [searchTerm, setSearchTerm] = useState('');
   const [messageText, setMessageText] = useState('');
   const [showConversations, setShowConversations] = useState(true);
+  const [showNewConversation, setShowNewConversation] = useState(false);
+  const [recipientEmail, setRecipientEmail] = useState('');
+  const [startingConversation, setStartingConversation] = useState(false);
 
   const messagesEndRef = useRef(null);
   const inputRef = useRef(null);
@@ -38,16 +47,18 @@ function Messages() {
         const result = await getConversations(token);
         if (!active) return;
         const rows = (result.conversations || []).map((item) => ({ ...item, online: false, color: 'bg-indigo-100 text-indigo-700', messages: [] }));
+        setConversations(rows);
+
+        const resourceId = searchParams.get('resource');
         const recipientId = searchParams.get('to');
-        if (recipientId) {
-          const name = searchParams.get('name') || 'Campus Member';
-          if (!rows.some((item) => item.id === recipientId)) rows.unshift({ id: recipientId, name, initials: name.split(/\s+/).map((part) => part[0]).slice(0, 2).join('').toUpperCase(), color: 'bg-indigo-100 text-indigo-700', course: 'Campus Member', online: false, unread: 0, messages: [] });
-          setConversations(rows);
-          setSelectedId(recipientId);
+        if (resourceId || recipientId) {
+          const opened = await startDirectConversation(resourceId ? { resourceId } : { userId: recipientId });
+          if (!active) return;
+          const conversation = { ...opened.conversation, online: false, color: 'bg-indigo-100 text-indigo-700', unread: 0, messages: opened.messages || [] };
+          setConversations((items) => [conversation, ...items.filter((item) => item.id !== conversation.id)]);
+          setSelectedId(conversation.id);
           setShowConversations(false);
-          const conversation = await getConversationMessages(recipientId, token);
-          if (active) setConversations((items) => items.map((item) => item.id === recipientId ? { ...item, messages: conversation.messages || [] } : item));
-        } else setConversations(rows);
+        }
       } catch (error) { if (active) toast.error(error.response?.data?.message || 'Unable to load conversations.'); }
     }
     loadConversations();
@@ -66,6 +77,45 @@ function Messages() {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [selectedConversation?.messages]);
 
+  useEffect(() => {
+    let active = true;
+    async function refreshSelectedConversation() {
+      try {
+        const token = await getToken();
+        const result = await getConversations(token);
+        if (!active) return;
+        setConversations((items) => {
+          const existingById = new Map(items.map((item) => [item.id, item]));
+          const serverRows = (result.conversations || []).map((summary) => ({
+            ...existingById.get(summary.id),
+            ...summary,
+            online: false,
+            color: 'bg-indigo-100 text-indigo-700',
+            messages: existingById.get(summary.id)?.messages || [],
+          }));
+          const serverIds = new Set(serverRows.map((item) => item.id));
+          const localOnlyRows = items.filter((item) => !serverIds.has(item.id));
+          return [...localOnlyRows, ...serverRows];
+        });
+
+        if (selectedId) {
+          const thread = await getConversationMessages(selectedId, token);
+          if (!active) return;
+          const latestMessage = thread.messages?.[thread.messages.length - 1];
+          setConversations((items) => items.map((item) => item.id === selectedId ? {
+            ...item,
+            messages: thread.messages || [],
+            ...(latestMessage ? { lastMessage: latestMessage.text, time: latestMessage.time } : {}),
+          } : item));
+        }
+      } catch {
+        // Keep the current chat visible if a polling request briefly fails.
+      }
+    }
+    const timer = window.setInterval(refreshSelectedConversation, 5000);
+    return () => { active = false; window.clearInterval(timer); };
+  }, [getToken, selectedId]);
+
   async function openConversation(id) {
     setSelectedId(id);
     setShowConversations(false);
@@ -82,19 +132,36 @@ function Messages() {
       return;
     }
 
-    try { const token = await getToken(); const result = await sendDirectMessage(selectedId, trimmedMessage, token); setConversations((items) => items.map((item) => item.id === selectedId ? { ...item, messages: [...item.messages, result.message], lastMessage: trimmedMessage } : item)); setMessageText(''); inputRef.current?.focus(); }
+    try { const token = await getToken(); const result = await sendDirectMessage(selectedId, trimmedMessage, token); setConversations((items) => items.map((item) => item.id === selectedId ? { ...item, messages: [...item.messages, result.message], lastMessage: trimmedMessage, time: result.message.time } : item)); setMessageText(''); inputRef.current?.focus(); }
     catch (error) { toast.error(error.response?.data?.message || 'Unable to send message.'); }
   }
 
   function startConversation() {
-    const recipientId = window.prompt('Enter the student Clerk user ID to message');
-    if (!recipientId?.trim()) return;
-    const id = recipientId.trim();
-    const existing = conversations.find((item) => item.id === id);
-    if (existing) { openConversation(id); return; }
-    const name = 'Campus Member';
-    setConversations((items) => [{ id, name, initials: 'CM', color: 'bg-indigo-100 text-indigo-700', course: 'Campus Member', online: false, unread: 0, messages: [] }, ...items]);
-    setSelectedId(id); setShowConversations(false); setSearchTerm('');
+    setShowNewConversation(true);
+  }
+
+  async function submitNewConversation(event) {
+    event.preventDefault();
+    const email = recipientEmail.trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      toast.error('Enter a valid student email address.');
+      return;
+    }
+    try {
+      setStartingConversation(true);
+      const result = await startDirectConversation({ email });
+      const conversation = { ...result.conversation, online: false, color: 'bg-indigo-100 text-indigo-700', unread: 0, messages: result.messages || [] };
+      setConversations((items) => [conversation, ...items.filter((item) => item.id !== conversation.id)]);
+      setSelectedId(conversation.id);
+      setShowConversations(false);
+      setShowNewConversation(false);
+      setRecipientEmail('');
+      setSearchTerm('');
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Unable to start this conversation.');
+    } finally {
+      setStartingConversation(false);
+    }
   }
 
   return (
@@ -179,11 +246,7 @@ function Messages() {
                   }`}
                 >
                   <div className="relative shrink-0">
-                    <div
-                      className={`flex h-11 w-11 items-center justify-center rounded-full text-sm font-bold ${conversation.color}`}
-                    >
-                      {conversation.initials}
-                    </div>
+                    {conversation.avatar ? <img src={conversation.avatar} alt="" className="h-11 w-11 rounded-full object-cover" /> : <div className={`flex h-11 w-11 items-center justify-center rounded-full text-sm font-bold ${conversation.color}`}>{conversation.initials}</div>}
 
                     {conversation.online && (
                       <span className="absolute bottom-0 right-0 h-3 w-3 rounded-full border-2 border-white bg-emerald-500" />
@@ -197,13 +260,13 @@ function Messages() {
                       </p>
 
                       <span className="shrink-0 text-[10px] text-slate-400">
-                        {lastMessage?.time || ''}
+                        {formatMessageTime(lastMessage?.time || conversation.time)}
                       </span>
                     </div>
 
                     <p className="mt-1 truncate text-xs text-slate-500">
                       {lastMessage?.sender === 'me' ? 'You: ' : ''}
-                      {lastMessage?.text || 'Start a conversation'}
+                      {lastMessage?.text || conversation.lastMessage || 'Start a conversation'}
                     </p>
 
                     <div className="mt-1.5 flex items-center justify-between gap-2">
@@ -262,11 +325,7 @@ function Messages() {
                   </button>
 
                   <div className="relative shrink-0">
-                    <div
-                      className={`flex h-10 w-10 items-center justify-center rounded-full text-sm font-bold ${selectedConversation.color}`}
-                    >
-                      {selectedConversation.initials}
-                    </div>
+                    {selectedConversation.avatar ? <img src={selectedConversation.avatar} alt="" className="h-10 w-10 rounded-full object-cover" /> : <div className={`flex h-10 w-10 items-center justify-center rounded-full text-sm font-bold ${selectedConversation.color}`}>{selectedConversation.initials}</div>}
 
                     {selectedConversation.online && (
                       <span className="absolute bottom-0 right-0 h-3 w-3 rounded-full border-2 border-white bg-emerald-500" />
@@ -383,7 +442,7 @@ function Messages() {
                             isMine ? 'justify-end' : ''
                           }`}
                         >
-                          <span>{message.time}</span>
+                          <span>{formatMessageTime(message.time)}</span>
 
                           {isMine && (
                             <CheckCheck
@@ -488,6 +547,25 @@ function Messages() {
           )}
         </section>
       </div>
+
+      {showNewConversation && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/40 p-4" onMouseDown={(event) => { if (event.target === event.currentTarget) setShowNewConversation(false); }}>
+          <section role="dialog" aria-modal="true" aria-labelledby="new-conversation-title" className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl">
+            <h2 id="new-conversation-title" className="text-lg font-bold text-slate-900">New conversation</h2>
+            <p className="mt-1 text-sm text-slate-500">Enter the registered email address of the student you want to message.</p>
+            <form onSubmit={submitNewConversation} className="mt-5 space-y-4">
+              <label className="block text-sm font-semibold text-slate-700">
+                Student email
+                <input autoFocus required type="email" autoComplete="email" value={recipientEmail} onChange={(event) => setRecipientEmail(event.target.value)} placeholder="student@example.com" className="mt-1.5 w-full rounded-xl border border-slate-200 px-3 py-3 text-sm outline-none transition focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100" />
+              </label>
+              <div className="flex justify-end gap-2">
+                <button type="button" onClick={() => { setShowNewConversation(false); setRecipientEmail(''); }} className="rounded-xl border border-slate-200 px-4 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-50">Cancel</button>
+                <button type="submit" disabled={startingConversation} className="rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-60">{startingConversation ? 'Opening…' : 'Open conversation'}</button>
+              </div>
+            </form>
+          </section>
+        </div>
+      )}
     </div>
   );
 }
