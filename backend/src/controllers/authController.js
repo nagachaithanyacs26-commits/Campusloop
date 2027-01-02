@@ -5,7 +5,7 @@ import User from '../models/User.js'
 import { getSmtpConfig, sendPasswordResetEmail, sendVerificationEmail } from '../services/emailService.js'
 
 const cookieName = 'campusloop_session'
-const cookieOptions = () => ({ httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax', path: '/', maxAge: 7 * 24 * 60 * 60 * 1000 })
+const cookieOptions = () => ({ httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'lax', path: '/', maxAge: 7 * 24 * 60 * 60 * 1000 })
 const safeUser = (user) => ({ _id: user._id, id: user.clerkId || user._id.toString(), name: user.name, email: user.email, headline: user.headline, avatar: user.avatar, college: user.college, department: user.department, course: user.course, year: user.year })
 const setSession = (res, user) => {
   const token = jwt.sign({ ver: user.tokenVersion || 0 }, process.env.JWT_SECRET, { subject: user._id.toString(), expiresIn: '7d', algorithm: 'HS256' })

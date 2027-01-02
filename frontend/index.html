@@ -5,6 +5,15 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>campusloop</title>
+    <script>
+      if (window.location.hostname === 'campus-loop-klhn.onrender.com') {
+        const destination = new URL(
+          `${window.location.pathname}${window.location.search}${window.location.hash}`,
+          'https://campusloop-3ft1.onrender.com',
+        )
+        window.location.replace(destination.href)
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>
