@@ -2,8 +2,9 @@ services:
   - type: web
     name: campusloop-3ft1
     runtime: node
-    buildCommand: npm ci --prefix backend && npm ci --prefix frontend && npm run build --prefix frontend
-    startCommand: npm start --prefix backend
+    rootDir: backend
+    buildCommand: npm ci
+    startCommand: npm start
     healthCheckPath: /api/health/
     envVars:
       - key: NODE_ENV
@@ -19,7 +20,7 @@ services:
       - key: ADMIN_SESSION_SECRET
         generateValue: true
       - key: CLIENT_URL
-        value: https://campusloop-3ft1.onrender.com
+        value: https://campus-loop-klhn.onrender.com
 
   - type: static
     name: campus-loop-klhn
@@ -27,6 +28,9 @@ services:
     buildCommand: npm ci && npm run build
     staticPublishPath: dist
     routes:
-      - type: redirect
+      - type: rewrite
+        source: /api/*
+        destination: https://campusloop-3ft1.onrender.com/api/*
+      - type: rewrite
         source: /*
-        destination: https://campusloop-3ft1.onrender.com/*
+        destination: /index.html
