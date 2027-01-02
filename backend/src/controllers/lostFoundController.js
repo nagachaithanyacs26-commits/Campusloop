@@ -33,7 +33,8 @@ export const listLostFound = async (req, res, next) => {
     const requesterId = getAuth(req)?.userId
     let savedIds = []
     if (requesterId) savedIds = (await User.findOne({ clerkId: requesterId }).select('savedLostFoundIds').lean())?.savedLostFoundIds || []
-    res.json({ success: true, items: items.map((item) => ({ ...item.toObject(), savedByMe: savedIds.includes(item._id.toString()) })) })
+    const currentIds = req.user ? [req.user._id.toString(), req.user.clerkId].filter(Boolean) : []
+    res.json({ success: true, items: items.map((item) => ({ ...item.toObject(), savedByMe: savedIds.includes(item._id.toString()), isOwner: currentIds.includes(item.userId) })) })
   } catch (error) { next(error) }
 }
 

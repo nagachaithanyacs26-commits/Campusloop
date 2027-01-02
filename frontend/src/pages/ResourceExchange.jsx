@@ -223,6 +223,11 @@ export default function ResourceExchange() {
       return
     }
 
+    if (resource.isOwner || resource.ownerClerkId === userId) {
+      toast.error('You cannot request your own resource.')
+      return
+    }
+
     if (!resourceId) {
       toast.error('Invalid resource.')
       return
@@ -577,11 +582,12 @@ export default function ResourceExchange() {
                   </div>
 
                   <button type="button" onClick={() => setDetailResource(resource)} className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl border border-indigo-200 py-2.5 text-sm font-semibold text-indigo-700 hover:bg-indigo-50"><Eye size={15} />View details</button>
-                  <Link to={`/messages?resource=${encodeURIComponent(resource._id)}`} className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-50"><MessageCircle size={15} />Contact owner</Link>
+                  {!resource.isOwner && <Link to={`/messages?resource=${encodeURIComponent(resource._id)}`} className="mt-2 flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-50"><MessageCircle size={15} />Contact owner</Link>}
                   <button
                     type="button"
                     disabled={
                       isRequesting ||
+                      resource.isOwner ||
                       resource.status !== 'Available'
                     }
                     onClick={() => handleRequestResource(resource)}
@@ -589,7 +595,9 @@ export default function ResourceExchange() {
                   >
                     {isRequesting
                       ? 'Sending request...'
-                      : resource.status !== 'Available'
+                      : resource.isOwner
+                        ? 'You cannot request your own resource.'
+                        : resource.status !== 'Available'
                         ? 'Unavailable'
                         : 'Request resource'}
                   </button>

@@ -1,6 +1,6 @@
 import express from 'express'
 
-import authMiddleware from '../middleware/authMiddleware.js'
+import authMiddleware, { optionalAuthMiddleware } from '../middleware/authMiddleware.js'
 
 import {
   getResources,
@@ -12,7 +12,7 @@ import {
 const router = express.Router()
 
 // Get all resources (public)
-router.get('/', getResources)
+router.get('/', optionalAuthMiddleware, getResources)
 
 // Add a resource (login required)
 router.post('/', authMiddleware, createResource)

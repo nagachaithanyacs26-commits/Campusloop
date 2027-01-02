@@ -8,9 +8,6 @@ import {
   Search,
   Send,
   Paperclip,
-  MoreVertical,
-  Phone,
-  Video,
   MessageCircle,
   ArrowLeft,
   Smile,
@@ -345,43 +342,6 @@ function Messages() {
                   </div>
                 </div>
 
-                <div className="flex items-center gap-1">
-                  <button
-                    type="button"
-                    aria-label="Voice call"
-                    title="Voice call (demo)"
-                    className="rounded-lg p-2 text-slate-400 transition hover:bg-indigo-50 hover:text-indigo-600"
-                    onClick={() =>
-                      window.alert('Voice calling will be available in a future version.')
-                    }
-                  >
-                    <Phone size={18} />
-                  </button>
-
-                  <button
-                    type="button"
-                    aria-label="Video call"
-                    title="Video call (demo)"
-                    className="hidden rounded-lg p-2 text-slate-400 transition hover:bg-indigo-50 hover:text-indigo-600 sm:block"
-                    onClick={() =>
-                      window.alert('Video calling will be available in a future version.')
-                    }
-                  >
-                    <Video size={19} />
-                  </button>
-
-                  <button
-                    type="button"
-                    aria-label="More options"
-                    title="More options"
-                    className="rounded-lg p-2 text-slate-400 transition hover:bg-slate-100"
-                    onClick={() =>
-                      window.alert('More chat options will be available in a future version.')
-                    }
-                  >
-                    <MoreVertical size={19} />
-                  </button>
-                </div>
               </div>
 
               {/* Messages */}

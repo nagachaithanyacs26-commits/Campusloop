@@ -18,7 +18,11 @@ export const createResourceRequest = async (req, res, next) => {
     const resource = await Resource.findById(resourceId)
     if (!resource) return res.status(404).json({ success: false, message: 'Resource not found.' })
     if (resource.status !== 'Available') return res.status(400).json({ success: false, message: 'This resource is currently unavailable.' })
-    if (resource.ownerClerkId === userId) return res.status(400).json({ success: false, message: 'You cannot request your own resource.' })
+    const ownerQuery = mongoose.isValidObjectId(resource.ownerClerkId)
+      ? { $or: [{ _id: resource.ownerClerkId }, { clerkId: resource.ownerClerkId }] }
+      : { clerkId: resource.ownerClerkId }
+    const owner = await User.findOne(ownerQuery).select('_id')
+    if (owner && owner._id.equals(req.user._id)) return res.status(400).json({ success: false, message: 'You cannot request your own resource.' })
     const days = durationDays === undefined || durationDays === '' || durationDays === null ? null : Number(durationDays)
     if (days !== null && (!Number.isInteger(days) || days < 1 || days > 365)) return res.status(400).json({ success: false, message: 'Borrowing duration must be 1 to 365 days.' })
     const user = await User.findOne({ clerkId: userId })

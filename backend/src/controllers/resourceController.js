@@ -11,7 +11,10 @@ export const getResources = async (req, res, next) => {
 
     res.status(200).json({
       success: true,
-      resources,
+      resources: resources.map((resource) => ({
+        ...resource.toObject(),
+        isOwner: Boolean(req.user && [req.user._id.toString(), req.user.clerkId].filter(Boolean).includes(resource.ownerClerkId)),
+      })),
     })
   } catch (error) {
     next(error)
