@@ -5,6 +5,7 @@ import {
   useState,
   useCallback,
 } from 'react'
+import { useLocation } from 'react-router-dom'
 
 import { useAuth } from './AuthContext.jsx'
 import { getMyProfile, updateMyProfile } from '../services/api'
@@ -32,6 +33,7 @@ const defaultProfile = {
 
 export function ProfileProvider({ children }) {
   const { isLoaded, isSignedIn, user } = useAuth()
+  const location = useLocation()
 
   const [profile, setProfile] = useState(defaultProfile)
   const [profileLoading, setProfileLoading] = useState(true)
@@ -40,6 +42,17 @@ export function ProfileProvider({ children }) {
   // Load profile from MongoDB
   const refreshProfile = useCallback(async () => {
     if (!isLoaded) return
+
+    // Profile data is only needed inside the student application. Keeping this
+    // request off public auth pages prevents a missing or stale cookie from
+    // producing a protected /users/me request while the user is signing in.
+    const isStudentAppRoute = /^\/(?:$|dashboard(?:\/|$)|resources(?:\/|$)|my-requests(?:\/|$)|academics(?:\/|$)|lost-found(?:\/|$)|what-if(?:\/|$)|feed(?:\/|$)|students(?:\/|$)|events(?:\/|$)|study-groups(?:\/|$)|messages(?:\/|$)|profile(?:\/|$)|settings(?:\/|$))/.test(location.pathname)
+    if (!isStudentAppRoute) {
+      setProfile(defaultProfile)
+      setProfileLoading(false)
+      setProfileError(null)
+      return
+    }
 
     if (!isSignedIn) {
       setProfile(defaultProfile)
@@ -85,7 +98,7 @@ export function ProfileProvider({ children }) {
     } finally {
       setProfileLoading(false)
     }
-  }, [isLoaded, isSignedIn, user])
+  }, [isLoaded, isSignedIn, location.pathname, user])
 
   useEffect(() => {
     refreshProfile()
